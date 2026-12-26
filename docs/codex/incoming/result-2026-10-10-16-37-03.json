@@ -1,0 +1,68 @@
+{
+  "source_task_file": "task-2026-10-10-16-37-03.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000129",
+  "created_at": "2026-10-10T13:43:28Z",
+  "tasks": [
+    {
+      "id": "T-GJFB-5381-MXU",
+      "status": "done",
+      "summary": "Стандартный каталог MCP-инструментов передаёт понятное описание вместе со схемой аргументов.",
+      "details": "ToolDescriptor получил описание с безопасным запасным названием. Описания добавлены к текущим инструментам demo и Telegram и публикуются в стандартном tools/list рядом с inputSchema и outputSchema. Runner использует этот каталог для подсказок при тестовом вызове.",
+      "verification": "Тест GatewayTests проверил description и ограничение minimum в tools/list. Всего 47 тестов GatewayTests и McpRunnerTests прошли; сборка McpHost.Tray прошла без предупреждений и ошибок; git diff --check прошёл.",
+      "files": [
+        "McpHost.Contracts/Modules/ModuleContracts.cs",
+        "McpHost.Core/Modules/DemoReadModule.cs",
+        "McpHost.Core/Modules/TelegramBotModule.cs",
+        "McpHost.Core/Modules/TelegramUserModule.cs",
+        "McpHost/McpGateway.cs",
+        "Tests/McpHost.Tests/GatewayTests.cs"
+      ],
+      "spec_impact": "update",
+      "spec_reason": "Пункт 2.4 описывает каталог инструментов и схемы, но не требует передавать понятное описание каждого инструмента через стандартный tools/list."
+    },
+    {
+      "id": "T-RCVT-3143-JGL",
+      "status": "done",
+      "summary": "Runner автоматически подключается при открытии и переподключается при смене профиля.",
+      "details": "Перепроверено ранее реализованное поведение: после загрузки окна выбирается основной доступный application/client profile и создаётся сессия на текущем локальном адресе host. Выбор другого профиля закрывает прежнюю сессию и создаёт новую; Connect остаётся для повторной попытки после ошибки или Disconnect.",
+      "verification": "Поведение перепроверено по RunnerWindow.xaml.cs и McpRunnerClient.cs. Сборка McpHost.Tray прошла; 47 тестов GatewayTests и McpRunnerTests прошли. Ручная проверка окна WPF не выполнялась.",
+      "files": [
+        "McpHost.Tray/RunnerWindow.xaml",
+        "McpHost.Tray/RunnerWindow.xaml.cs",
+        "McpHost.Core/Runner/McpRunnerClient.cs"
+      ],
+      "spec_impact": "update",
+      "spec_reason": "Текущий UI.5 перечисляет Connect как ручное действие; автоматическое подключение и смена профиля уточняют это поведение."
+    },
+    {
+      "id": "T-MIMF-8237-WQM",
+      "status": "done",
+      "summary": "Runner строит форму аргументов из стандартной inputSchema каждого доступного инструмента.",
+      "details": "Форма показывает обязательность, тип, границы чисел и длины, формат, описание и варианты выбора; поддерживает явный null. Перед выполнением поля проверяются и преобразуются в JSON. Для сложной схемы, ограничения которой форма не отображает, доступен JSON-редактор; JSON можно загрузить обратно в форму, если значения в неё помещаются.",
+      "verification": "Тест McpRunnerTests проверил обязательные поля, границы, варианты выбора, nullable, преобразование JSON и переход к JSON-редактору для неподдерживаемых ограничений. Всего 47 тестов GatewayTests и McpRunnerTests прошли; McpHost.Tray собран без предупреждений и ошибок. Ручная проверка WPF не выполнялась.",
+      "files": [
+        "McpHost.Core/Runner/RunnerArgumentForm.cs",
+        "McpHost.Tray/RunnerWindow.xaml",
+        "McpHost.Tray/RunnerWindow.xaml.cs",
+        "Tests/McpHost.Tests/McpRunnerTests.cs"
+      ],
+      "spec_impact": "update",
+      "spec_reason": "Текущий UI.5 требует редактор JSON arguments, но не описывает форму, строящуюся из inputSchema."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000217",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000292",
+      "base_hash": "E4ECFB2833F75C863D58B5C47DD6ABB94F565621D24F3CA60F1CB364AEA629AA",
+      "proposal": "Каждый опубликованный MCP tool имеет понятное описание и стандартную inputSchema с типами и доступными ограничениями аргументов. tools/list передаёт эти сведения для обнаружения инструмента и построения тестового интерфейса в MCP Runner; действующие проверки flags и scope сохраняются."
+    },
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000272",
+      "base_hash": "40555C2D139FEA1FE150ED26E530870F400EB3E13715919F8D8E8744F8922D12",
+      "proposal": "При открытии MCP Runner автоматически выбирает основной доступный application/client profile и подключается к текущему локальному адресу host. Выбор другого профиля закрывает прежнюю сессию и создаёт новую; Connect доступен для повторной попытки. Для разрешённых tools Runner строит форму аргументов из inputSchema с обязательностью, типами, диапазонами и вариантами выбора, проверяет значения перед вызовом и сохраняет JSON-редактор для сложных схем. Остальные требования UI.5 сохраняются."
+    }
+  ]
+}

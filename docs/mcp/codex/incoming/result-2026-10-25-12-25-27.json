@@ -1,0 +1,50 @@
+{
+  "source_task_file": "task-2026-10-25-12-25-27.md",
+  "document_id": "00000000-0000-4000-8000-000000000103",
+  "dispatch_id": "00000000-0000-4000-8000-000000000122",
+  "created_at": "2026-10-25T09:26:23Z",
+  "tasks": [
+    {
+      "id": "T-XDFI-9231-BGB",
+      "status": "done",
+      "summary": "Добавлено массовое удаление 1–500 сообщений по точным ID в одном Telegram peer.",
+      "details": "Массовое удаление реализовано в рабочей копии: WriteEnabled, scope telegram_user:write и write allowlist обязательны; все точные ID проверяются на принадлежность peer до первого удаления, затем запросы идут пакетами до 100. Ответ различает подтверждённые, неопределённые и ещё не отправленные ID. Для нового dispatch повторная реализация не требовалась; живое удаление в Telegram не запускалось.",
+      "verification": "Повторно выполнен TelegramTests без известного теста ACL: 66 passed, 1 skipped (DPAPI). dotnet test собрал зависимые проекты. Проверено наличие bulk tool, реализации и теста с 320 ID; git diff --check для затронутых файлов прошёл. Живой запрос Telegram не выполнялся.",
+      "files": [
+        "McpHost.Core/Telegram/TelegramMessages.cs",
+        "McpHost.Core/Telegram/TelegramConnection.cs",
+        "McpHost.Core/Telegram/TelegramSessionManager.cs",
+        "McpHost.Core/Modules/TelegramUserModule.cs",
+        "Tests/McpHost.Tests/TelegramTests.cs"
+      ],
+      "spec_impact": "proposal",
+      "spec_reason": "Текущий §1.3 описывает удаление одного сообщения, а массовое удаление добавляет новый tool и контракт результата."
+    },
+    {
+      "id": "T-ZATJ-8144-NOI",
+      "status": "done",
+      "summary": "Создано отдельное ТЗ MCP-модуля Element для чтения выбранных комнат корпоративной учётной записи.",
+      "details": "Ранее созданное самостоятельное ТЗ Element находится рядом с Telegram ТЗ и описывает корпоративный вход, выбор комнат, read-only tools, курсоры, шифрование, хранение токенов и приёмку. Для нового dispatch повторное создание документа не требовалось; реализация Element не выполнялась.",
+      "verification": "Проверены наличие и размер docs/mcp/element-user.md, прочитаны его заголовок и начало. Реальное подключение корпоративной учётной записи и ручная проверка UI не выполнялись.",
+      "files": [
+        "docs/mcp/element-user.md"
+      ],
+      "spec_impact": "none",
+      "spec_reason": "Создано самостоятельное ТЗ Element рядом с Telegram ТЗ; требование Telegram §1.3 этой задачей не меняется."
+    }
+  ],
+  "spec_updates": [
+    {
+      "proposal_id": "P-00000000-0000-4000-8000-000000000229",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000106",
+      "base_hash": "D941A1D00F65F287B51F2F81DFCC08AD8DF16B31EB68055137D26D89E38AE384",
+      "code": "1.3",
+      "new_markdown": "Tools\n\n| Имя | Ввод | Безопасный результат | Сейчас |\n| --- | --- | --- | --- |\n| `telegram_user_get_me` | `{}` | ID, username, display name и безопасные признаки аккаунта; без телефона | Есть |\n| `telegram_user_get_connection_status` | `{}` | state, safe error, queue depth, last error/success | Есть |\n| `telegram_user_list_dialogs` | `limit`, opaque `cursor`, `folder=main/archived` | peer ID/type, title, unread, next_cursor; без preview; фильтр read allowlist | Есть |\n| `telegram_user_get_history` | peer type/ID, limit/cursor, UTC min/max date, optional `advance_cursor` и `mark_read` | Сообщения от новых к старым, text/metadata, checklist (название, пункты, статус выполнения), next_cursor; при `mark_read=true` помечает возвращённые сообщения прочитанными в указанном peer. Курсор позволяет читать историю старше одного месяца; `max_date` позволяет начать выборку с указанной старой даты. | Есть |\n| `telegram_user_get_message` | peer type/ID, message_id | Одно сообщение, включая checklist (название, пункты, статус выполнения), либо безопасный отказ | Есть |\n| `telegram_user_search_messages` | peer, query, UTC dates, limit/cursor | Только поиск внутри peer, next_cursor и `incomplete`; сообщения с checklist возвращают название, пункты и статус выполнения | Есть |\n| `telegram_user_send_message` | peer, text, optional reply_to, idempotency_key | operation_id, message_id, status или OUTCOME_UNKNOWN | Нет |\n| `telegram_user_delete_message` | peer type/ID, message_id, optional `revoke` для user/basic chat | message_id и status=deleted либо безопасный отказ; перед удалением проверяется принадлежность сообщения peer | Есть |\n| `telegram_user_bulk_delete_messages` | peer type/ID, массив `message_ids` от 1 до 500 точных уникальных ID, optional `revoke` для user/basic chat | После проверки принадлежности всех ID указанному peer удаляет пакетами до 100; возвращает `status` (`deleted`, `partial`, `OUTCOME_UNKNOWN`), `deleted_message_ids`, `uncertain_message_ids`, `not_attempted_message_ids` | Есть |\n\nПредел страницы — настройка host, max 100; cursors непрозрачны, привязаны к соединению/peer/параметрам и истекают. Внешний sender/peer ID передаётся без access_hash. Text и search query не пишутся в logs/audit. `mark_read=true` доступен для `telegram_user_get_history` при scope `telegram_user:read` и наличии peer в read allowlist; глобальный `WriteEnabled`, scope `telegram_user:write` и write allowlist для этого не требуются. Отправка и удаление сообщений требуют глобальный `WriteEnabled`, scope `telegram_user:write` и peer в write allowlist. `revoke` по умолчанию false для user/basic chat; для channel/supergroup используется операция удаления канала, параметр `revoke=true` не принимается. Binary media, global search, forward/edit/download исключены из первой версии.\n\nМассовое удаление требует тех же WriteEnabled, scope `telegram_user:write` и точного write allowlist, что и удаление одного сообщения. Вход принимает только явные ID одного peer: диапазоны, даты, запросы и автоматический поиск для удаления не допускаются. Дублирующиеся, отсутствующие или относящиеся к другому peer ID отклоняют весь запрос до первого удаления. После успешной предварительной проверки запросы отправляются пакетами до 100 ID. Для каждого пакета ответ различает подтверждённое удаление, неизвестный исход отправленного пакета и пакеты, которые не были отправлены; неизвестный исход нельзя автоматически повторять без повторной проверки.",
+      "related_task_ids": [
+        "T-XDFI-9231-BGB"
+      ],
+      "reason": "Добавить безопасный контракт массового удаления по точным ID, сохранив все существующие обязательства §1.3."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "source_task_file": "task-2026-10-10-14-49-13.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000142",
+  "created_at": "2026-10-10T11:54:06Z",
+  "tasks": [
+    {
+      "id": "T-MOWE-8713-IGM",
+      "status": "done",
+      "summary": "Connection details are hidden under Configure connection; the first row shows status and account phone.",
+      "details": "The Tg user page keeps the enable checkbox, connection status, configured phone, Configure connection and Test connection in its first row. Configure connection toggles the detailed fields and login controls. Saved api_id, api_hash and phone remain readable when configuration is open; session data, OTP and 2FA password remain hidden.",
+      "verification": "Inspected SettingsWindow.xaml and SettingsWindow.xaml.cs. An isolated-output build of McpHost.Tray succeeded with 0 warnings and 0 errors. The rebuilt test suite, excluding the previously failing Windows ACL test, passed: 260 passed, 2 skipped. git diff --check on affected source files succeeded. No manual UI verification was performed.",
+      "files": ["McpHost.Tray/SettingsWindow.xaml", "McpHost.Tray/SettingsWindow.xaml.cs"],
+      "spec_impact": "update",
+      "spec_reason": "The requested layout puts readable saved connection parameters behind Configure connection, while UI.4 still describes masked credential fields."
+    },
+    {
+      "id": "T-FGOZ-4342-MXH",
+      "status": "done",
+      "summary": "Custom Telegram folders now load peers using dialog filter rules.",
+      "details": "Telegram's folder IDs above 1 are dialog filters, not server peer-folder IDs. The connection now loads main and archived dialogs, applies each custom folder's explicit peers, type rules and exclusions, and retrieves explicitly included peers missing from the ordinary dialog list. Existing tab layout, scrolling and read/write controls remain available. Added focused tests for inclusion and exclusion behavior.",
+      "verification": "Checked Telegram's official folder and dialog-filter API documentation. An isolated-output build of McpHost.Tray succeeded with 0 warnings and 0 errors. Two TelegramFolderTests passed. The rebuilt test suite, excluding the previously failing Windows ACL test, passed: 260 passed, 2 skipped. git diff --check on affected source files succeeded. No live Telegram account verification was performed.",
+      "files": ["McpHost.Core/Telegram/TelegramDialogs.cs", "McpHost.Core/Telegram/TelegramConnection.cs", "Tests/McpHost.Tests/TelegramFolderTests.cs"],
+      "spec_impact": "none",
+      "spec_reason": "This fixes folder membership to match the already requested Telegram folder tabs; the requirement does not change."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000284",
+      "base_hash": "550F723BA3C256EAEF07007D02834440001BF32852334A7B59CD224FE70F43E1",
+      "proposal": "On the Tg user page, the first row shows the MCP enable checkbox, Telegram connection status, the configured phone number, Configure connection and Test connection. Configure connection reveals the connection fields and login controls. Saved api_id, api_hash and phone are readable and editable only in that expanded area. Session data, OTP and 2FA password remain hidden."
+    }
+  ]
+}

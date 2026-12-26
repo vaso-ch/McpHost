@@ -1,0 +1,61 @@
+{
+  "source_task_file": "task-2026-10-10-17-31-02.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000301",
+  "created_at": "2026-10-10T14:31:52Z",
+  "tasks": [
+    {
+      "id": "T-BBWY-6184-KZX",
+      "status": "done",
+      "summary": "MCP Runner отдаёт больше места Response и позволяет менять размер областей разделителем.",
+      "details": "Перепроверена реализация: компактные заголовок, подписи и отступы; начальное соотношение Arguments/Response — 2:3; GridSplitter расположен между этими областями. Дополнительная информация о текущей сессии доступна в tooltip.",
+      "verification": "Проверены RunnerWindow.xaml и сборка McpHost.Tray: 0 ошибок, 0 предупреждений. git diff --check прошёл. Размеры и перетаскивание в работающем WPF вручную не проверялись.",
+      "files": [
+        "McpHost.Tray/RunnerWindow.xaml"
+      ],
+      "spec_impact": "update",
+      "spec_reason": "Текущий UI.5 не описывает изменяемое разделение аргументов и ответа и начальный приоритет места для Response."
+    },
+    {
+      "id": "T-CDFU-4772-ONM",
+      "status": "done",
+      "summary": "Response имеет основной HTML-вид и вкладку Raw JSON.",
+      "details": "Перепроверено: JSON-RPC разбирается в таблицы и раскрываемые вложенные значения, длинные массивы группируются по 50 строк, Unicode-экранирование отображается читаемым текстом. HTML-значения экранируются; локальная страница загружается один раз и не накапливает историю ответов. Raw JSON показывает текст ответа.",
+      "verification": "Проверены XAML и генератор HTML; тест McpRunnerTests на русский текст, таблицу и HTML-экранирование прошёл. В общем прогоне GatewayTests, McpRunnerTests и TelegramTests без ACL-теста: 102 теста прошли, 1 пропущен. Сборка Tray прошла. Ручная проверка встроенного браузера WPF не выполнялась.",
+      "files": [
+        "McpHost.Core/Runner/RunnerResponseHtml.cs",
+        "McpHost.Tray/RunnerWindow.xaml",
+        "McpHost.Tray/RunnerWindow.xaml.cs",
+        "Tests/McpHost.Tests/McpRunnerTests.cs"
+      ],
+      "spec_impact": "update",
+      "spec_reason": "Текущий UI.5 не описывает два представления ответа, HTML-таблицы и раскрытие вложенности."
+    },
+    {
+      "id": "T-BXFV-4022-MPV",
+      "status": "done",
+      "summary": "Runner использует подключение Telegram user в host после передачи общей защищённой сессии от tray.",
+      "details": "Перепроверена передача единственной TelegramStore-сессии с эксклюзивным lease: tray освобождает её перед запуском host, открытием runner или закрытием настроек; host возобновляет её через operator-защищённый локальный маршрут. Обратная передача для локальных действий в настройках также предусмотрена. Явное возобновление работает независимо от opt-in восстановления при запуске.",
+      "verification": "Синтетический тест передал сессию между менеджерами и выполнил telegram_user_get_me через ModuleRegistry; GatewayTests проверил operator-защиту маршрутов. В общем прогоне 102 теста прошли, 1 DPAPI-тест пропущен; ACL-тест был исключён из прогона. Tray собран без предупреждений и ошибок. Реальный Telegram и WPF вручную не проверялись.",
+      "files": [
+        "McpHost.Core/Telegram/TelegramSessionManager.cs",
+        "McpHost.Core/Settings/SettingsHostClient.cs",
+        "McpHost/McpGateway.cs",
+        "McpHost.Tray/App.xaml.cs",
+        "McpHost.Tray/SettingsWindow.xaml.cs",
+        "Tests/McpHost.Tests/TelegramTests.cs",
+        "Tests/McpHost.Tests/GatewayTests.cs"
+      ],
+      "spec_impact": "update",
+      "spec_reason": "Текущий UI.5 не описывает передачу общей Telegram-сессии от локального UI к host для вызовов Tg user в runner."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000272",
+      "base_hash": "40555C2D139FEA1FE150ED26E530870F400EB3E13715919F8D8E8744F8922D12",
+      "proposal": "MCP Runner выделяет больше начального места для Response и позволяет перетаскивать разделитель между Arguments и Response. У ответа есть основной HTML-вид: разобранный JSON-RPC результат, читаемый Unicode, таблицы для списков, раскрываемые вложенные значения и группы длинных списков; рядом доступен Raw JSON. Для вызовов Telegram user runner использует host-сессию из общего защищённого TelegramStore: локальный UI освобождает эксклюзивный lease и передаёт подключение host через operator-защищённое локальное управление. Opt-in автоматического восстановления при запуске остаётся отдельным от явной передачи после входа. Остальные ограничения UI.5 сохраняются."
+    }
+  ]
+}

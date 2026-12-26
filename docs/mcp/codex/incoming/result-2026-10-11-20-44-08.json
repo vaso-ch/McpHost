@@ -1,0 +1,89 @@
+{
+  "source_task_file": "task-2026-10-11-20-44-08.md",
+  "document_id": "00000000-0000-4000-8000-000000000124",
+  "dispatch_id": "00000000-0000-4000-8000-000000000176",
+  "created_at": "2026-10-11T17:49:27+00:00",
+  "tasks": [
+    {
+      "id": "T-QGAQ-2626-RBO",
+      "status": "partial",
+      "summary": "Проверен раздел A; основа Outlook COM и списков работает на уровне кода, полный набор функций и политик кэша отсутствует.",
+      "details": "Уже были STA-диспетчер, DTO-ссылки на письма, поиск и дисковые списки без COM-ссылок. Добавлены обновление списков и чтение метаданных вложений. Не реализованы все виды операций, DTO-кэши и размещение временных данных через механизм хранения хоста; требования A полностью не закрыты.",
+      "verification": "Проверены исходники модуля и спецификация; 8 OutlookListTests и 41 RegistryTests/SettingsEditorTests прошли; сборка McpHost.Tray прошла с 0 предупреждений и 0 ошибок. Процесс OUTLOOK в среде не обнаружен; COM-интеграция не проверена.",
+      "files": ["McpHost.Core/Outlook/OutlookComBackend.cs", "McpHost.Core/Outlook/OutlookMessageListStore.cs", "McpHost.Core/Outlook/OutlookModels.cs", "McpHost.Core/Modules/OutlookModule.cs", "Tests/McpHost.Tests/OutlookListTests.cs"],
+      "spec_impact": "none",
+      "spec_reason": "Добавленное поведение уже предусмотрено Outlook.md; невыполненные требования остаются в силе."
+    },
+    {
+      "id": "T-YEFH-3205-RJB",
+      "status": "partial",
+      "summary": "Добавлен refresh(new/reconcile) с ревизией, дедупликацией и явным признаком устаревшего курсора; поиск и модель списка остаются неполными.",
+      "details": "Режим new использует сохранённый запрос и watermark с перекрытием в один день, сохраняет старые строки и обновляет найденные; reconcile заменяет результат и считает добавленные, изменённые и исчезнувшие строки. Обновление готовится в отдельном дисковом каталоге. Старый cursor возвращает cursorStale=true и действующий currentCursor. Лимит результата не удаляет старые строки молча. Не реализованы AdvancedSearch для нескольких папок одного Store, часть фильтров и сортировок, состояние building, дедупликация по internetMessageId и обновление с ограниченной памятью для очень большой дельты.",
+      "verification": "8 OutlookListTests прошли, включая new, reconcile, лимит результата и устаревший cursor; сборка tray прошла. Живой поиск Outlook и синхронизация не проверены.",
+      "files": ["McpHost.Core/Outlook/OutlookComBackend.cs", "McpHost.Core/Outlook/OutlookMessageListStore.cs", "McpHost.Core/Outlook/OutlookModels.cs", "McpHost.Core/Modules/OutlookModule.cs", "Tests/McpHost.Tests/OutlookListTests.cs"],
+      "spec_impact": "none",
+      "spec_reason": "Режимы refresh и обработка cursor реализуют существующие требования B.6; менять спецификацию не требуется."
+    },
+    {
+      "id": "T-NSLT-8493-ZWU",
+      "status": "partial",
+      "summary": "Проверены команды чтения; добавлено чтение метаданных вложений без загрузки содержимого.",
+      "details": "Есть profile_map, list_folders, get_message и новая list_attachments по ссылке на письмо. Не реализованы полная карта учётных записей, переписки, разрешение получателей, экспорт вложений, чтение календаря, создание и отправка черновиков; HTML-режим пока явно отклоняется из-за отсутствия санитарной обработки. Для list_attachments нет проверки с живым Outlook.",
+      "verification": "Исходники и схемы команд просмотрены; сборка McpHost.Tray прошла, 41 тест реестра и настроек прошёл. Живой Outlook не запущен; чтение вложений через COM не проверено.",
+      "files": ["McpHost.Core/Outlook/OutlookComBackend.cs", "McpHost.Core/Modules/OutlookModule.cs"],
+      "spec_impact": "none",
+      "spec_reason": "Чтение метаданных вложений предусмотрено разделом C; оставшиеся требования не изменены."
+    },
+    {
+      "id": "T-WUUY-0688-SJC",
+      "status": "partial",
+      "summary": "Раздел D проверен; команды изменения писем пока отсутствуют.",
+      "details": "Нет предварительного просмотра, mark_read, flag, categories, move, copy и delete. Следовательно, не проверены ожидаемые версии объектов, новые EntryID после move/copy и обновление открытых списков. Реализовать и проверить безопасное изменение живых Outlook-объектов в этом проходе не удалось.",
+      "verification": "Поиск по зарегистрированным Outlook-командам и просмотр OutlookModule/OutlookComBackend подтвердили отсутствие операций D; процесс OUTLOOK не обнаружен. Изменяющие COM-операции не тестировались.",
+      "files": [],
+      "spec_impact": "none",
+      "spec_reason": "Недостающие команды перечислены в действующем разделе D; изменение требований не предлагается."
+    },
+    {
+      "id": "T-YPLU-0627-QSE",
+      "status": "partial",
+      "summary": "Раздел E проверен; календарь и встречи пока не реализованы.",
+      "details": "Отсутствуют calendar_list/get и команды создания, изменения, просмотра, отправки, ответа и отмены встреч. Ограниченный перебор повторяющихся событий и часовые пояса не подтверждены. Живой Outlook недоступен для интеграционной проверки.",
+      "verification": "Проверены спецификация и зарегистрированные команды Outlook; процесс OUTLOOK не обнаружен. Проверок календаря или отправки приглашений не было.",
+      "files": [],
+      "spec_impact": "none",
+      "spec_reason": "Требования раздела E остаются актуальными и неизменёнными."
+    },
+    {
+      "id": "T-MTIS-6488-TAK",
+      "status": "partial",
+      "summary": "Проверена оболочка результата и карта ошибок; добавлена обработка RESULT_LIMIT_REACHED.",
+      "details": "У существующих Outlook-команд есть resultType, summary, data, warnings, ambiguities, truncated, nextCursor и suggestedNextCalls. При ограничении поиска теперь выставляются предупреждение и truncated; refresh возвращает RESULT_LIMIT_REACHED без потери старого списка. Коды ошибок для ещё не реализованных операций (получатели и подтверждение отправки) пока не достигаются; часть COM-ошибок обобщается, поэтому полный раздел F не закрыт.",
+      "verification": "Схема и обработчики результата просмотрены; 8 OutlookListTests и сборка McpHost.Tray прошли. Живые ошибки Outlook COM не воспроизводились.",
+      "files": ["McpHost.Core/Outlook/OutlookModels.cs", "McpHost.Core/Outlook/OutlookMessageListStore.cs", "McpHost.Core/Modules/OutlookModule.cs", "Tests/McpHost.Tests/OutlookListTests.cs"],
+      "spec_impact": "none",
+      "spec_reason": "RESULT_LIMIT_REACHED уже включён в F.2; дополнительного изменения спецификации не требуется."
+    },
+    {
+      "id": "T-DPXY-1003-YNT",
+      "status": "partial",
+      "summary": "Полное ТЗ Outlook не выполнено; к прежней основе добавлены обновление списков и метаданные вложений.",
+      "details": "Текущая реализация покрывает часть поиска/чтения и жизненный цикл списков. Добавлены refresh(new/reconcile), курсоры с признаком устаревания, контроль предела результата и list_attachments. Критерии приёмки по полному поиску, операциям над письмами, черновикам/отправке, календарю/встречам и многим интеграционным сценариям не достигнуты. Предыдущий статус partial остаётся обоснованным.",
+      "verification": "8 OutlookListTests и 41 RegistryTests/SettingsEditorTests прошли; McpHost.Tray собран без ошибок и предупреждений. Процесс OUTLOOK не обнаружен, поэтому живые COM-сценарии и UI не проверялись.",
+      "files": ["McpHost.Core/Outlook/OutlookComBackend.cs", "McpHost.Core/Outlook/OutlookMessageListStore.cs", "McpHost.Core/Outlook/OutlookModels.cs", "McpHost.Core/Modules/OutlookModule.cs", "Tests/McpHost.Tests/OutlookListTests.cs"],
+      "spec_impact": "none",
+      "spec_reason": "Частичное выполнение не меняет критерии полного ТЗ."
+    },
+    {
+      "id": "T-HFOH-5100-BGF",
+      "status": "partial",
+      "summary": "Матрица проверок G сверена с имеющимися тестами; покрытие полного ТЗ остаётся неполным.",
+      "details": "Есть синтетические тесты на 100000 строк, навигацию, cold/TTL, квоты, очистку осиротевших файлов, DASL и новые тесты refresh(new/reconcile), старого курсора и предела результата. Нет интеграционных проверок нескольких Store, COM-кэша, move/EntryID, версий, адресатов, больших вложений, повторяющихся событий и запрета реальной отправки в test mode. Критерии приёмки G.2 не достигнуты.",
+      "verification": "Запущены 8 OutlookListTests и 41 RegistryTests/SettingsEditorTests: все прошли; McpHost.Tray собран, 0 ошибок и 0 предупреждений. Живой Outlook отсутствует; ручная UI-проверка не выполнялась.",
+      "files": ["Tests/McpHost.Tests/OutlookListTests.cs"],
+      "spec_impact": "none",
+      "spec_reason": "Тестовая матрица и критерии приёмки G остаются без изменений."
+    }
+  ],
+  "spec_updates": []
+}

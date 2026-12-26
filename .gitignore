@@ -1,0 +1,66 @@
+# Build
+.vs/
+**/bin/
+**/obj/
+.build/
+TestResults/
+[Bb]uild/
+[Ll]og/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+project.lock.json
+artifacts/
+
+# Local / agent scratch (do not commit)
+.grokbot/
+.codex/
+.codex-*
+/docs/**/assets/T-*.png
+_plan_prompt.txt
+**/_plan_prompt.txt
+*.tmp
+*.temp
+
+# Local settings and credentials
+settings.json
+settings.local.json
+settings.lock
+appsettings.json
+appsettings.*.json
+!appsettings.example.json
+!/docs/settings.template.json
+**/appsettings.*.local.json
+**/secrets.json
+**/local.settings.json
+*.pfx
+*.key
+*.pem
+*.p12
+*.dpapi
+*.session*
+.env
+.env.*
+!.env.example
+
+# Logs, captures, and runtime storage
+*.log
+*.trx
+*.dmp
+*.jsonl
+mcp-traffic/
+mcp-traffic-*/
+tool-storage/
+audit/
+/diagnostics/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# OS
+Thumbs.db
+Desktop.ini

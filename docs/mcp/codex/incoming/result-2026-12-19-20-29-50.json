@@ -1,0 +1,503 @@
+{
+  "source_task_file": "task-2026-12-19-20-29-50.md",
+  "document_id": "00000000-0000-4000-8000-000000000138",
+  "dispatch_id": "00000000-0000-4000-8000-000000000279",
+  "created_at": "2026-12-20T11:41:07.5944790+00:00",
+  "tasks": [
+    {
+      "id": "T-BOYA-5824-LDS",
+      "status": "done",
+      "summary": "Переписан раздел TG-01–TG-04. Каждое из четырёх требований стало короче.",
+      "details": "В TG-01 описаны получение результата, вопрос с кнопками и поручение агенту. Далее разобраны роли, настройка, причины отказа и восстановление очереди. Новая редакция передана через четыре полные замены в spec_updates. Исходный документ задач не изменялся.",
+      "verification": "Сверены настройки, модели и проверки кода. Для каждого требования сопоставлены длина текста и число слов до и после правки, девять исходных агентов и оба проекта сохранены.",
+      "files": [],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-NTDI-1749-IEF",
+      "status": "blocked",
+      "summary": "У TG.2 нет названия и описания.",
+      "details": "После номера TG.2 до разделителя присутствуют только метаданные, включая ссылку на TG-02. Ссылка не задаёт самостоятельного изменения. Проверка настроек выполнена по конкретным требованиям других задач.",
+      "verification": "Проверены строка заголовка и тело выбранной задачи в исходящем файле.",
+      "files": [],
+      "spec_impact": "unresolved",
+      "spec_reason": "Невозможно определить требуемое изменение без постановки TG.2."
+    },
+    {
+      "id": "T-BKZU-3117-KTM",
+      "status": "done",
+      "summary": "Добавлен отдельный список близких без каких-либо разрешённых действий.",
+      "details": "По уточнению владельца guestUserIds не даёт права выполнять команды, нажимать кнопки или передавать запросы в Grok. Нельзя одновременно быть гостем и владельцем. Список в Tray и шаблоне не содержит реальных ID близких. Работа с календарём не включалась.",
+      "verification": "Проверены отказ при совпадении с владельцем и повторе ID, игнорирование команд, текста и кнопок гостя. Тест приёмника проверяет отсутствие текста отклонённых сообщений в базе.",
+      "files": [
+        "McpHost.Core/Settings/TelegramBotSettings.cs",
+        "McpHost.Core/Settings/SettingsValidation.cs",
+        "McpHost.Tray/SettingsWindow.xaml",
+        "McpHost.Tray/SettingsWindow.TelegramBot.cs",
+        "McpHost.Core/Telegram/TelegramBotCommands.cs",
+        "McpHost.Core/Telegram/TelegramBotReceiver.cs",
+        "docs/settings.template.json",
+        "Tests/McpHost.Tests/TelegramBotConfigurationTests.cs",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-LITC-7428-VCT",
+      "status": "done",
+      "summary": "Реализовано постоянное хранилище Telegram-бота на SQLite.",
+      "details": "Добавлены Microsoft.Data.Sqlite и lock-файлы. База telegram-bot/permanent/telegram-bot.db использует права текущего пользователя, миграцию версии схемы, разделение по боту и слоту, уникальные ключи, пагинацию, планирование повторов и ежедневную очистку. Папка зарегистрирована в ToolStorageService через StorageFolderName дескриптора уведомлений.",
+      "verification": "Восстановление в locked-mode прошло для семи проектов. Временная база проверена с нуля, с принудительным сбоем транзакции, после повторного открытия, с дублями, разделением ботов, пагинацией, отложенной доставкой и очисткой.",
+      "files": [
+        "McpHost.Core/McpHost.Core.csproj",
+        "McpHost.Core/packages.lock.json",
+        "McpHost/packages.lock.json",
+        "McpHost.Tray/packages.lock.json",
+        "McpHost.StdioShim/packages.lock.json",
+        "Tests/McpHost.Tests/packages.lock.json",
+        "McpHost.Notify/packages.lock.json",
+        "McpHost.Core/Telegram/TelegramBotStore.cs",
+        "McpHost.Core/Telegram/BotToolCatalog.cs",
+        "McpHost.Core/Telegram/TelegramBotReceiver.cs",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-RIRF-2649-CKN",
+      "status": "done",
+      "summary": "Добавлены отправка, редактирование, ответы на кнопки и регистрация команд через TelegramApiGate.",
+      "details": "TelegramBotSender экранирует HTML, разбивает сообщения, ограничивает частоту и сверяет чат с разрешёнными адресатами. При 429 учитывается retry_after. Доказанный сбой до соединения допускает повтор. Если сообщение могло дойти, результат outcome_unknown сохраняется без автоматической повторной отправки.",
+      "verification": "С тестовым подключением проверены экранирование, части до 4096 символов, обрезка с указателем истории, запрет чужого чата, минутный лимит, HTTP 429, отказ соединения, тайм-аут и восстановление после прерванной отправки.",
+      "files": [
+        "McpHost.Core/Telegram/TelegramBotConnection.cs",
+        "McpHost.Core/Telegram/TelegramBotManager.cs",
+        "McpHost.Core/Telegram/TelegramApiGate.cs",
+        "McpHost.Core/Telegram/TelegramBotSender.cs",
+        "McpHost.Core/Telegram/TelegramBotStore.cs",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-INKI-7537-IMA",
+      "status": "done",
+      "summary": "Фоновый приём обновлений и обработка команд связаны с запуском и остановкой модуля.",
+      "details": "Один приёмник на токен запрашивает message и callback_query с ожиданием 25 секунд. Хост сохраняет входящее событие и позицию одной транзакцией до подтверждения. Указаны состояния опроса, очередь и безопасные ошибки в статусе модуля и хоста. Ожидание long polling не удерживает общий шлюз на всё время сетевого ожидания.",
+      "verification": "Тесты проверили повторный старт, отказ второму читателю, фильтрацию гостя, анонимного пользователя и чужого чата, повтор update_id, сохранение offset и возобновление с offset+1, остановку в пределах трёх секунд. Сбой SQLite не продвинул позицию.",
+      "files": [
+        "McpHost.Core/Telegram/TelegramUpdatesCache.cs",
+        "McpHost.Core/Telegram/TelegramBotReceiver.cs",
+        "McpHost.Core/Telegram/TelegramBotConnection.cs",
+        "McpHost.Core/Telegram/TelegramBotManager.cs",
+        "McpHost.Core/Telegram/TelegramApiGate.cs",
+        "McpHost.Core/Telegram/TelegramBotCommands.cs",
+        "McpHost.Core/Modules/TelegramBotModule.cs",
+        "McpHost.Core/Modules/ModuleRegistry.cs",
+        "McpHost/HostLifecycle.cs",
+        "McpHost/Program.cs",
+        "McpHost/InProcessHostRunner.cs",
+        "McpHost/McpGateway.cs",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-LAWW-2658-UAV",
+      "status": "done",
+      "summary": "Добавлен telegram_bot_notify с дедупликацией, определением проекта и учётом тихого режима.",
+      "details": "Выбор по project или cwd, московское время, сокращение текста при отправке и хранение полного текста до 64 КБ. В тихом режиме done и info остаются в истории. Вопросы, ошибки и ответы агентов доставляются.",
+      "verification": "Проверены оба проекта, неизвестный путь, длинный текст, повтор dedupe_key, /mute, истечение тихого режима, отказ без права записи и при выключенном writeEnabled.",
+      "files": [
+        "McpHost.Core/Modules/TelegramBotModule.cs",
+        "McpHost.Core/Telegram/BotToolCatalog.cs",
+        "McpHost.Core/Telegram/TelegramCommandRouter.cs",
+        "McpHost.Core/Telegram/TelegramBotStore.cs",
+        "McpHost.Core/Telegram/TelegramBotSender.cs",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-OXPO-3365-YGK",
+      "status": "done",
+      "summary": "Создан McpHost.Notify для net10.0 с командами codex и notify.",
+      "details": "Используется транспорт StdioBridge, одна сессия MCP на запуск, доступ по идентификатору клиентского ключа и закрытие сессии через DELETE. При недоступности хоста запрос сохраняется в защищённом DPAPI файле. Хост обрабатывает спул при старте и раз в минуту. Для локального хоста выбран флаг --completed-only с меткой [task-done], чтобы обычные уточнения оставались в консоли.",
+      "verification": "Сверены поля события по https://developers.openai.com/codex/config-advanced/#notifications. Тесты разобрали событие с дополнительным полем, длинным вводом, неизвестным типом и фильтром завершения. При недоступном хосте получены код 0 и защищённый файл за время менее 5 секунд. На локальном /mcp проверены загрузка очереди, удаление файла и отсутствие дубля при повторе turn-id. Публикация проверила справку и отказ на секретных аргументах.",
+      "files": [
+        "McpHost.Notify/McpHost.Notify.csproj",
+        "McpHost.Notify/Program.cs",
+        "McpHost.Notify/packages.lock.json",
+        "McpHost.slnx",
+        "McpHost.StdioShim/StdioBridge.cs",
+        "McpHost.StdioShim/ToolClient.cs",
+        "McpHost.Core/Telegram/BotNotifySpool.cs",
+        "McpHost.Core/Telegram/TelegramBotReceiver.cs",
+        "Tests/McpHost.Tests/McpHost.Tests.csproj",
+        "scripts/publish-unpackaged.ps1",
+        "scripts/test-unpackaged.ps1",
+        "docs/ops/TELEGRAM-BOT-SETUP.md",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-ZSGK-5280-WUS",
+      "status": "done",
+      "summary": "Реализованы вопросы Codex, кнопки, собственный ответ, отмена и истечение.",
+      "details": "Инструменты ask_decision, get_decision и cancel_decision доступны с префиксом telegram_bot_. CLI поддерживает decision и decision-get. По решению владельца Codex опрашивает по ID сразу и затем раз в 5 минут до 35 минут. При исчерпании времени управление возвращается в консоль. CLI не перехватывает клавиатуру. Результат Telegram можно прочитать до истечения срока хранения.",
+      "verification": "Проверены чужая кнопка, подменённые данные и ID сообщения, повтор нажатия, свободный ответ без передачи в /talk, отмена, истечение, пробуждение ожидающего вызова после выбора. Реальные 35 минут не выжидались.",
+      "files": [
+        "McpHost.Core/Modules/TelegramBotModule.cs",
+        "McpHost.Core/Telegram/BotToolCatalog.cs",
+        "McpHost.Core/Telegram/TelegramCommandRouter.cs",
+        "McpHost.Core/Telegram/TelegramBotCommands.cs",
+        "McpHost.Core/Telegram/TelegramBotSender.cs",
+        "McpHost.Core/Telegram/TelegramBotStore.cs",
+        "McpHost.Notify/Program.cs",
+        "McpHost.StdioShim/ToolClient.cs",
+        "docs/ops/TELEGRAM-BOT-SETUP.md",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-CIJF-7326-YHG",
+      "status": "done",
+      "summary": "Ответ ставится в устойчивую очередь для ExampleAgent без tmux.",
+      "details": "В той же транзакции хранится единственная копия decision_answer с идентификаторами вопроса, проекта и потока и выбранным либо собственным ответом. Состояние пересылки хранится в forwarded_state. Codex самостоятельно читает решение.",
+      "verification": "При повторных нажатиях создана одна запись доставки. Проверены вид события, отсутствие tmux в данных, восстановление после перезапуска и повтор доставки через тестовый HTTP-обработчик.",
+      "files": [
+        "McpHost.Core/Telegram/TelegramCommandRouter.cs",
+        "McpHost.Core/Telegram/TelegramBotStore.cs",
+        "McpHost.Core/Telegram/AgentWebhookStore.cs",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-NVVA-0801-RGV",
+      "status": "done",
+      "summary": "Реализованы /history, telegram_bot_history_list и telegram_bot_history_get.",
+      "details": "Есть фильтры, чтение по номеру, полный текст частями, переходы между страницами и проверка владельца и сообщения у кнопок. Порядок по убыванию ID сохраняет границу при поступлении новых записей.",
+      "verification": "Проверены новые вставки между страницами, оба направления навигации, открытие длинной записи, фильтры проекта и вопросов, обработка неверных аргументов и чужих нажатий.",
+      "files": [
+        "McpHost.Core/Telegram/TelegramBotCommands.cs",
+        "McpHost.Core/Telegram/TelegramCommandRouter.cs",
+        "McpHost.Core/Telegram/BotToolCatalog.cs",
+        "McpHost.Core/Telegram/TelegramBotStore.cs",
+        "McpHost.Core/Telegram/TelegramBotSender.cs",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-BGED-4859-DMY",
+      "status": "done",
+      "summary": "Команды /talk и /who управляют собеседником отдельно для владельца и чата.",
+      "details": "Доступны выбор кнопкой, поиск по ID, псевдониму, имени и началу имени, разовое обращение и сброс. Сохранённый выбор восстанавливается после перезапуска. Ответ на сообщение агента уходит автору. Текст для развилки обрабатывается отдельно.",
+      "verification": "Проверены собеседник по умолчанию, выбор, неоднозначное начало имени, сообщение без переключения, перезапуск, адресация по reply и отсутствие пересылки собственного варианта в /talk.",
+      "files": [
+        "McpHost.Core/Telegram/TelegramBotCommands.cs",
+        "McpHost.Core/Telegram/TelegramCommandRouter.cs",
+        "McpHost.Core/Telegram/AgentWebhookStore.cs",
+        "McpHost.Core/Telegram/TelegramBotStore.cs",
+        "McpHost.Core/Settings/TelegramBotSettings.cs",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-VJBP-5776-XIK",
+      "status": "done",
+      "summary": "Реализованы защищённые настройки получателей, проверка связи, прямая доставка и ретрансляция.",
+      "details": "AgentWebhookStore защищает адрес и заголовок через DPAPI CurrentUser и ACL. В Tray есть ввод параметров выбранного агента, проверка ping и удаление. В исходном коде не было определения IAgentTriggerAdapter, добавлен интерфейс с реализацией GrokRoutineWebhookAdapter. Прямой получатель выбирается по агенту, при его отсутствии используется ExampleAgent. Повтор сохраняет event_id. В трафик не записываются вызовы инструментов telegram_bot. Локальный адаптер Telegram User передаёт метаданные и не используется для отправки текста поручений.",
+      "verification": "На подставном HttpMessageHandler проверены прямая доставка, пересылка с исходным target, повтор после 503, тайм-аута и 429, прекращение при 403, системное уведомление, перезапуск и маскирование подставных значений. Настоящий получатель Grok и кнопка в открытом Tray не проверялись.",
+      "files": [
+        "McpHost.Core/Telegram/AgentWebhookStore.cs",
+        "McpHost.Core/Diagnostics/SecretSanitizer.cs",
+        "McpHost.Tray/SettingsWindow.xaml",
+        "McpHost.Tray/SettingsWindow.xaml.cs",
+        "McpHost.Tray/SettingsWindow.TelegramBot.cs",
+        "McpHost.Core/Telegram/TelegramBotReceiver.cs",
+        "McpHost.Core/Telegram/TelegramBotCommands.cs",
+        "McpHost/McpGateway.cs",
+        "McpHost.Core/Modules/TelegramBotModule.cs",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-EINE-4137-RJA",
+      "status": "done",
+      "summary": "Добавлены telegram_bot_agent_reply и команда reply утилиты.",
+      "details": "Ответ получает метку включённого агента и сохраняется в истории. Все части связаны с автором, чтобы следующий ответ пользователя дошёл нужному агенту. Неизвестный или отключённый агент получает INVALID_ARGUMENT.",
+      "verification": "Проверены метка, ошибка неизвестного агента, повтор с тем же ключом, разбиение ответа из 5500 символов и маршрутизация ответа на вторую часть.",
+      "files": [
+        "McpHost.Contracts/Modules/ModuleContracts.cs",
+        "McpHost.Core/Telegram/BotToolCatalog.cs",
+        "McpHost.Core/Telegram/TelegramCommandRouter.cs",
+        "McpHost.Core/Telegram/TelegramBotCommands.cs",
+        "McpHost.Core/Telegram/TelegramBotSender.cs",
+        "McpHost.Notify/Program.cs",
+        "McpHost.Core/Telegram/TelegramBotStore.cs",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-EMZK-3952-JQK",
+      "status": "done",
+      "summary": "Добавлены служебные команды, тихий режим и регистрация восьми команд в Telegram.",
+      "details": "Владелец получает справку, время запуска, состояние опроса и очереди, последние уведомления по проектам, число открытых вопросов, текущего агента и статус тихого режима. /cancel отменяет ввод собственного варианта.",
+      "verification": "Проверены регистрация восьми команд через имитацию Bot API, /start, /help, /status, /who, /cancel, подсказка для неизвестной команды, отказ посторонним, /mute 30 и автоматическое завершение паузы. В ответах не найден путь к тестовому хранилищу.",
+      "files": [
+        "McpHost.Core/Telegram/TelegramBotCommands.cs",
+        "McpHost.Core/Telegram/TelegramBotSender.cs",
+        "McpHost.Core/Telegram/TelegramBotConnection.cs",
+        "McpHost/HostLifecycle.cs",
+        "McpHost.Core/Telegram/TelegramBotReceiver.cs",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-GUCH-7511-EAO",
+      "status": "done",
+      "summary": "Обновлены русская документация, шаблон и локальная публикация win-x64.",
+      "details": "Настройка и чек-лист находятся в docs/ops/TELEGRAM-BOT-SETUP.md. Утилита публикуется в shim. Устранены ссылки скриптов на отсутствующие пути документации. Для прежних общих документов используются копии из old-docs, для Office проверяются отдельные файлы приложений. Служебные файлы редактора и переписка Codex не упаковываются. Итоговый архив — artifacts/unpackaged/McpHost-win-x64-20261220-113727.zip.",
+      "verification": "С временным SDK 10.0.401 проверены восстановление с lock-файлами, сборка без ошибок и предупреждений, создание пакета из 127 файлов, манифест и хеши архива. Из опубликованного комплекта запущены --help и проверки отказа на --key, --token и --secret без значений. Отдельный тест документации пройден. SETUP-02 с живыми аккаунтами и ручной проверкой интерфейса остаётся владельцу. Повторно сопоставлена SHA-256 архива с файлом .sha256. В архиве найдены CLI, описание модуля и инструкция.",
+      "files": [
+        "docs/mcp/telegram-bot.md",
+        "docs/settings.template.json",
+        "docs/ops/TELEGRAM-BOT-SETUP.md",
+        "scripts/publish-unpackaged.ps1",
+        "scripts/test-unpackaged.ps1",
+        "McpHost.Notify/McpHost.Notify.csproj"
+      ],
+      "spec_impact": "proposal"
+    },
+    {
+      "id": "T-VRQV-2718-VGE",
+      "status": "done",
+      "summary": "Учтены уточнения по Grok, правам и связи с Codex. Обработаны все задачи с постановкой.",
+      "details": "По последнему указанию владельца ограничение одной задачей снято. В шаблоне указан отдельный слот grok. Уведомления допускаются в чате или канале, команды требуют подтверждённого владельца. Общий writeEnabled и проверка прав сохранены. ExampleAgent получает копию ответа, Codex опрашивает состояние по ID без tmux. Гостям команды и пересылка запрещены. Окончание работы в режиме локального хоста отмечается [task-done]. Настройки пользователя и AGENTS.md не менялись. Отличие от прежнего SETUP-01 — для первичной настройки описан проверенный ID владельца, экран последних отклонённых ID в Tray в эту реализацию не входит.",
+      "verification": "В итоговом прогоне на Windows прошли 310 выбранных тестов на NTFS без пропусков и один дополнительный тест документации из репозитория. Проверены публикация и запуск CLI. Telegram Bot API и Grok заменены тестовыми подключениями. Настройка реальных профилей, live-проверка Telegram и Grok, ручной осмотр Tray и ожидание полного 35-минутного окна не выполнялись. Сверены пути файлов и шаблон без ключей. Проверка изменений Git с core.whitespace=cr-at-eol прошла. Обычный git diff --check отмечает CR в сгенерированных lock-файлах, в индексе они также с CRLF.",
+      "files": [
+        "docs/mcp/telegram-bot.md",
+        "docs/ops/TELEGRAM-BOT-SETUP.md",
+        "docs/settings.template.json",
+        "McpHost.Notify/Program.cs",
+        "McpHost.Core/Telegram/TelegramBotReceiver.cs",
+        "McpHost.Core/Telegram/TelegramCommandRouter.cs",
+        "McpHost.Core/Telegram/AgentWebhookStore.cs",
+        "McpHost.Tray/SettingsWindow.TelegramBot.cs",
+        "McpHost.Core/Settings/TelegramBotSettings.cs",
+        "Tests/McpHost.Tests/TelegramBotWorkflowTests.cs"
+      ],
+      "spec_impact": "proposal"
+    }
+  ],
+  "spec_updates": [
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000223",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000105",
+      "base_hash": "AEA2BDC97645931C40E73E5E5E4F8F13B9F3A1DA34F52E6BFF4F2DD6739897BF",
+      "code": "TG-01",
+      "new_markdown": "**Зачем нужен Telegram-бот**\n\nВ личном чате с ботом владелец следит за задачами Codex и общается с агентами Grok. Только McpHost связывается с Telegram от их имени.\n\n- **Узнать результат.** Codex завершает задачу. В чате видны проект и краткий итог. Полный текст открывается через `/history`.\n- **Принять решение.** Если работа требует выбора, Codex присылает вопрос с кнопками. McpHost проверяет нажатие, сохраняет ответ и отдаёт его Codex по ID вопроса.\n- **Поручить дело агенту.** Владелец выбирает `/talk helper5` и пишет вопрос. McpHost передаёт его ExampleAgent5 напрямую или через ретранслятора. Владелец получает ответ с именем агента.\n\nCodex и агенты вызывают инструменты только на существующем `/mcp`, напрямую или через консольный MCP-клиент `McpHost.Notify`. Новые HTTP-маршруты запрещены. Внешние запросы разрешены только к Telegram Bot API через общий `TelegramApiGate` и к настроенным HTTPS-вебхукам Grok.\n\nХост получает сообщения и нажатия в фоне через `getUpdates` с `timeout` 25–50 секунд (long polling). Опрос заменяет прежнюю схему и разрешён только при включённом `telegramBot` для `telegramBot.tokenSlot` (`hermes` или `grok`). У токена ровно один потребитель `getUpdates`. Пока работает приёмник, другим клиентам запрещено читать обновления с этим токеном из-за риска потерять ответы. Входящие вебхуки Telegram и прослушивание вне `127.0.0.1` запрещены.",
+      "related_task_ids": [
+        "T-BOYA-5824-LDS",
+        "T-RIRF-2649-CKN",
+        "T-INKI-7537-IMA",
+        "T-VRQV-2718-VGE"
+      ],
+      "reason": "В начале раздела показаны три задачи владельца и путь каждого ответа. Правила связи объясняют, как избежать потери сообщений и открытия внешнего порта."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000216",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000222",
+      "base_hash": "D990B091E88774095D22A73BC11C8ECCD4425DBE84B6B7E1A4BBEDCDE8D9C80B",
+      "code": "TG-02",
+      "new_markdown": "**Как настроить бота**\n\nНа вкладке «Telegram bot» в Tray нажмите «Заполнить поля из шаблона». Для отдельного бота Grok выберите слот `grok`. Укажите владельца и чат уведомлений, проверьте агентов и проекты, включите модуль и сохраните настройки.\n\nTray редактирует все поля, списки ID и таблицы через `SettingsEditor`. Несекретные параметры хранятся в `configuration.telegramBot` файла `settings.json`. Секреты хранятся только в DPAPI CurrentUser. В конфигурации виден лишь признак наличия секрета.\n\n### Кто может писать боту\n\n| Поле | Тип | Правило |\n| --- | --- | --- |\n| `tokenSlot` | string | Слот токена в DPAPI. Допустимы `hermes` и `grok` |\n| `ownerUserIds` | long[] | Уникальные положительные ID владельцев, которым разрешены команды и нажатия |\n| `guestUserIds` | long[] | Уникальные положительные ID близких. Совпадение с владельцем запрещено. До согласования прав команды, кнопки и пересылка отключены |\n| `notifyChatId` | long | Личный чат с ботом или канал для уведомлений |\n| `commandChatIds` | long[] | Чаты для команд. ID уникальны, могут быть отрицательными, но не нулевыми |\n\nЕсли `commandChatIds` пуст, действует `[notifyChatId]`. Вычисленный список в файл не записывается. В канале бот может публиковать уведомления, но анонимный пост не подтверждает личность владельца.\n\nTray сохраняет, проверяет и удаляет токен в выбранном слоте через существующее хранилище DPAPI. Инструменты Bot API используют этот же слот и общий `TelegramApiGate`. У каждого слота свой кеш обновлений и своя подтверждённая позиция (`offset`).\n\n### Как выбирается агент\n\nКаждый объект массива `agents` содержит `id`, `name`, `aliases[]` и признак `enabled`. ID соответствует формату McpHost. Имена и псевдонимы непустые. ID и псевдонимы уникальны без учёта регистра.\n\nТри строковых поля ссылаются на ID из `agents`. В шаблоне все три роли у ExampleAgent.\n\n| Поле | Когда нужен этот агент |\n| --- | --- |\n| `defaultTalkTarget` | Владелец пишет, ещё не выбрав собеседника через `/talk` |\n| `relayAgentId` | У выбранного собеседника нет своего вебхука, и сообщение нужно переслать |\n| `decisionHandlerAgentId` | Владелец ответил на вопрос Codex, и нужно передать его выбор обработчику |\n\nНачальные реестры агентов и проектов загружаются из шаблона в Tray. В коде их не дублировать.\n\n| name | id | aliases |\n| --- | --- | --- |\n| ExampleAgent | 00000000-0000-0000-0000-000000000001 | `helper`, `помощник` |\n| ExampleAgent2 | 00000000-0000-0000-0000-000000000002 | `helper2` |\n| ExampleAgent3 | 00000000-0000-0000-0000-000000000003 | `helper3`, `assistant3` |\n| ExampleAgent4 | 00000000-0000-0000-0000-000000000004 | `helper4` |\n| ExampleAgent5 | 00000000-0000-0000-0000-000000000005 | `helper5`, `assistant5` |\n| ExampleAgent6 | 00000000-0000-0000-0000-000000000006 | `helper6` |\n| ExampleAgent7 | 00000000-0000-0000-0000-000000000007 | `helper7`, `assistant7` |\n| ExampleAgent8 | 00000000-0000-0000-0000-000000000008 | `helper8` |\n| ExampleAgent9 | 00000000-0000-0000-0000-000000000009 | `helper9` |\n\n### Как определяется проект Codex\n\nУ проекта из `projects` обязательны имя `name` и хотя бы один путь в `cwdPrefixes[]`. Пустые строки запрещены. Устаревшее поле `tmuxSession` при чтении допускается, но больше не требуется и не используется. Имена проектов уникальны без учёта регистра.\n\n| `name` | `cwdPrefixes` в шаблоне |\n| --- | --- |\n| ExampleProject | `<local-path>\\ExampleProject` |\n| McpHost | `<repo-root>` |\n\nХост сравнивает рабочую папку `cwd` с путями проектов без учёта регистра и различий между `\\` и `/`. Подходит сам каталог или его подпапка. Из совпавших путей выбирается самый длинный.\n\n### Ограничения и совместимость\n\n| Поле | Положительное целое (int) | По умолчанию |\n| --- | --- | --- |\n| `rateLimitPerMinute` | Лимит исходящих сообщений в минуту | 20 |\n| `historyRetentionDays` | Срок хранения истории в днях | 180 |\n| `decisionTtlHours` | Срок ожидания ответа в часах | 72 |\n\nФайлы без `configuration.telegramBot` загружаются с этими значениями и слотом `hermes`. В модели `notifyChatId=0`, списки владельцев, гостей, чатов, агентов и проектов пусты, ссылки на агентов не заданы.\n\nДля включения модуля нужны хотя бы один владелец, ненулевой `notifyChatId` и все три ссылки на агентов. У выключенного модуля эти поля можно оставить пустыми. Любая заполненная ссылка должна вести к существующему агенту.\n\n`SettingsEditor` проверяет всю конфигурацию перед сохранением. При ошибке он отклоняет изменения и сообщает причину без введённых значений.\n\nПри ошибке политики бота в существующем файле хост загружает остальные настройки. Проверки ключей, адреса прослушивания и других разделов сохраняются. Модуль `telegram_bot` переходит в `needs_config`, не обращается к сети и не запускает фоновые процессы. Клиентские профили по-прежнему можно редактировать. После исправления настроек модуль получает состояние `ready` при наличии токена или `needs_auth`, если токена нет.",
+      "related_task_ids": [
+        "T-BOYA-5824-LDS",
+        "T-BKZU-3117-KTM",
+        "T-GUCH-7511-EAO",
+        "T-VRQV-2718-VGE"
+      ],
+      "reason": "Объяснены настройки владельцев, гостей, агентов и проектов. С учётом решения владельца убрана зависимость от tmux. Слот grok используется в новом шаблоне, старые файлы совместимы."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000253",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000132",
+      "base_hash": "FFB8BFC614B9F6FA96CD7F42F7C9CA6A43BBDEBF1A636D1E9050B4551F13E7D5",
+      "code": "TG-03",
+      "new_markdown": "**Кто может управлять ботом**\n\n**Сообщения.** McpHost принимает обновление, только если `from.id` входит в `ownerUserIds`, а чат — в `commandChatIds`. Сообщения с `SenderChat`, включая посты каналов и сообщения анонимных администраторов, отклоняются. Чужие сообщения игнорируются. Гости не управляют ботом и не передают задания Grok. В аудит попадают только счётчик и ID чата, без текста.\n\n**Кнопки.** Хост проверяет владельца и чат, строгий формат `callback_data` и связь сообщения с вопросом. Выбор принимается, только если вопрос открыт, срок не истёк и ответа ещё нет. При отказе бот кратко отвечает через `answerCallbackQuery` и не меняет состояния.\n\n**Отправка.** Бот пишет только в `notifyChatId` и `commandChatIds`. Для других чатов возвращается `FORBIDDEN`.\n\n**Доступ через MCP.** Для Codex и Grok создаются отдельные профили `codex-notify` и `grok-agents` только с двумя правами. Чтение требует `telegram_bot:read`. Отправка и изменение состояния требуют `ToolAccess.Write` и `telegram_bot:write`.\n\n**Секреты.** Токен бота, API-ключи McpHost, адреса и ключи вебхуков запрещены в логах, диагностике, записях трафика, аудите, ответах инструментов, сообщениях Telegram и исключениях. В логах вместо адреса вебхука указывается имя агента. `SecretSanitizer` должен также скрывать секреты в путях Bot API (`/bot<token>/`) и заголовках вебхуков.",
+      "related_task_ids": [
+        "T-BOYA-5824-LDS",
+        "T-BKZU-3117-KTM",
+        "T-RIRF-2649-CKN",
+        "T-INKI-7537-IMA",
+        "T-VJBP-5776-XIK",
+        "T-VRQV-2718-VGE"
+      ],
+      "reason": "Явно разделены права владельцев и близких. Пока нет согласованного списка безопасных действий, у гостей нет доступа. Правила отказа и защиты секретов сохранены."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000285",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000195",
+      "base_hash": "44BDE40FE0602607D6D5AAE969BE339205050BDC3FB5EB7AD76EA5D598255112",
+      "code": "TG-04",
+      "new_markdown": "**Как сохранить сообщения при сбое**\n\nMcpHost записывает обновление в `inbound` и его позицию (`offset`) в `kv` одной транзакцией. Только после успешной записи хост подтверждает позицию через `AcknowledgeThroughAsync`. После перезапуска хост продолжает обработку `inbound` и `outbox`.\n\nПуть к базе SQLite — `telegram-bot/permanent/telegram-bot.db` относительно корня `ToolStorageService` (по умолчанию `%LOCALAPPDATA%\\McpHost\\tool-storage`). Права ACL задаёт `StorePermissions`. Зависимость `Microsoft.Data.Sqlite` фиксируется в `packages.lock.json`. При старте хост проверяет версию схемы и применяет миграции.\n\n### Минимальная схема\n\n- Входящие (`inbound`) — уникальный update_id, kind (message, command, callback), chat_id, sender_id, text, received_at, processing_state, attempts.\n- Очередь отправки (`outbox`) — id, channel (telegram, agent_webhook), target, payload, attempts, next_attempt_at, state, last_error_code.\n- Исходящие уведомления (`notifications`) — id, kind (done, decision, info, error, agent_reply, system), project, source (codex, имя агента, mcphost), thread_id, turn_id, title, text (полный текст до 64 КБ), created_at, telegram_message_ids, delivery_state, уникальный dedupe_key.\n- Развилки (`decisions`) — id, notification_id, question, options (JSON), state (open, answered, expired, cancelled), chosen_index, chosen_text, free_text, answered_at, forwarded_state.\n- Состояние (`kv`) — подтверждённый offset, текущий собеседник `/talk`, режим `/mute` и срок его действия.\n\nВсе списки выдаются постранично через непрозрачный `cursor`. Ежедневно удаляется история старше `historyRetentionDays` дней.",
+      "related_task_ids": [
+        "T-BOYA-5824-LDS",
+        "T-LITC-7428-VCT",
+        "T-RIRF-2649-CKN",
+        "T-INKI-7537-IMA",
+        "T-LAWW-2658-UAV",
+        "T-CIJF-7326-YHG",
+        "T-NVVA-0801-RGV"
+      ],
+      "reason": "Последовательность записи и подтверждения показывает, как избежать потери входящего события. Для каждой таблицы сохранены назначение, поля и ограничения."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000174",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000190",
+      "base_hash": "BEABF8D2B4E107802D0269DFCE341D02CCCE05DB3C4F8C609E99201906E0103D",
+      "code": "CDX-01",
+      "new_markdown": "**Как сообщать о завершении задачи Codex**\n\nПосле каждого хода пользовательская настройка `notify` запускает `McpHost.Notify.exe codex` с одним последним аргументом JSON. Одна запись верхнего уровня в `~/.codex/config.toml` обслуживает все проекты. Проект сопоставляется с `cwd` по правилам TG-02. Настройка размещается в пользовательском файле, проектные конфигурации для `notify` не используются.\n\n`McpHost.Notify` — консольный проект для net10.0 без WPF, публикуемый в `shim` рядом с `McpHost.StdioShim.exe`. Клиент работает через существующий `/mcp` на loopback. Секрет берётся из настроек DPAPI по `--key-id`, передаётся только в заголовке Bearer и не принимается в параметрах запуска или переменных окружения. Для одного запуска создаётся одна сессия MCP, закрываемая через `DELETE /mcp`. Необязательный `--config-path` задаёт каталог настроек. Параметры, похожие на секреты, отклоняются без вывода значений.\n\n### Когда отправлять уведомление\n\nСобытие `type=agent-turn-complete` означает конец хода. Оно само по себе не означает завершения всей задачи. Для локального хоста в `notify` обязательно указать `--completed-only`. Инструкции Codex требуют начинать итоговый ответ меткой `[task-done]` только при фактическом завершении задачи. В этом режиме утилита игнорирует ответы без метки, а у итогового сообщения убирает метку. Уточнения не поступают в Telegram. Блокирующие вопросы создаются отдельно по CDX-02.\n\n### Как работает утилита\n\n1. Для `agent-turn-complete` прочитать `thread-id`, `turn-id`, `cwd`, массив `input-messages` и `last-assistant-message`. Неизвестные поля пропускать. Неизвестный тип события игнорировать с кодом выхода 0.\n2. Вызвать `telegram_bot_notify` с `kind=done`, `source=codex`, `cwd`, `thread_id`, `turn_id`, заголовком `title` из первых 120 символов последнего запроса пользователя, итогом `text` и ключом `dedupe_key=codex:<turn-id>`. В истории сохраняется полный итог до 64 КБ.\n3. При недоступности хоста сохранить защищённый DPAPI запрос в `tool-storage/telegram-bot/temporary/spool` с правами текущего пользователя. Хост проверяет права клиента, забирает очередь при старте и раз в минуту, удаляет файл после записи в базу. Повтор по тому же ключу не создаёт второго сообщения.\n4. Обработчик событий Codex завершается за 5 секунд с кодом 0 даже при сбое. В диагностику записывается только безопасный код без текста сообщений. Ручная команда для скриптов имеет вид `notify --kind <вид> --project <проект> --title <заголовок> (--text-file <файл> | --stdin)`.\n\nВ Telegram видны значок, проект, источник, московское время (Europe/Moscow), заголовок и краткий итог до 1500 символов. Например, `✅ ExampleProject · Codex · 14:32 МСК`. Полный текст открывается в истории.",
+      "related_task_ids": [
+        "T-LAWW-2658-UAV",
+        "T-OXPO-3365-YGK",
+        "T-GUCH-7511-EAO",
+        "T-VRQV-2718-VGE"
+      ],
+      "reason": "Обычный конец хода и завершение задачи разделены явной меткой в режиме локального хоста. Описаны защищённая очередь, тайм-аут и условия повторного приёма."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000101",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000162",
+      "base_hash": "86B8C8E4BD92C07A6F9D47B4D102E540F38CA243E37FBCB8DE8DAB0E83036346",
+      "code": "CDX-02",
+      "new_markdown": "**Как получить ответ на блокирующий вопрос**\n\nКогда работа не может продолжаться без решения владельца, Codex выводит вопрос и варианты в консоль. Codex или другой агент вызывает `telegram_bot_ask_decision` либо `McpHost.Notify.exe decision --project <проект> --question-file <файл> --option <вариант> --option <вариант> [--no-free-text]`. CLI печатает `decision_id`.\n\nИнструмент принимает `project`, `source`, `question` до 2000 символов, от 2 до 8 вариантов `options`, `allow_free_text` (по умолчанию true), `thread_id` и `dedupe_key`. В каждом варианте есть `label` до 40 символов и необязательное пояснение `details`. Повтор запроса с тем же ключом возвращает исходный ID.\n\n1. Бот показывает заголовок вида «❓ McpHost · Codex — нужен выбор», сам вопрос, нумерованный список вариантов с пояснениями и по одной кнопке на вариант. Если разрешён ввод текста, добавить «✍️ Свой вариант».\n2. В `callback_data` передаётся `d:<id>:<индекс>` или `d:<id>:f` для своего ответа. Длина не более 64 байт. Полный ID хранится в базе. До приёма ответа проверить отправителя, чат, привязку сообщения, формат, срок и состояние по TG-03.\n3. При выборе «Свой вариант» бот просит прислать текст. В течение 10 минут следующее текстовое сообщение того же владельца в этом чате записывается в `free_text`. Оно не уходит в `/talk`. Команда `/cancel` отменяет ожидание ввода.\n4. Зафиксировать первый ответ, подтвердить нажатие через `answerCallbackQuery`, убрать кнопки и добавить к сообщению строку «Выбрано» с ответом. Повторное нажатие ничего не меняет. В той же транзакции поставить в `outbox` одну копию `decision_answer` для `decisionHandlerAgentId`, по умолчанию ExampleAgent. Поля копии — `decision_id`, `project`, `thread_id`, `question`, `chosen_text` или `free_text`. Статус хранится в `decisions.forwarded_state`. Повторы выполняются по TALK-02.\n5. Codex самостоятельно читает ответ через `telegram_bot_get_decision` по `decision_id`. Один вызов может ждать до 25 секунд по `wait_seconds`. CLI `decision-get <id> [--wait <минуты>]` выводит JSON. На локальном ПК использовать `--wait 35`, проверить сразу и затем каждые 5 минут, максимум 35 минут. Передача ввода через tmux не используется.\n6. При ответе в консоли раньше Telegram отменить открытый вопрос через `telegram_bot_cancel_decision` и сверить итоговый статус. Уже принятый ответ Telegram не перезаписывать. Если консоль не может принять ввод во время ожидания, по истечении 35 минут вернуть управление и показать ID. При недоступном MCP продолжать через консоль. Истечение ожидания CLI само по себе не закрывает вопрос.\n7. Без ответа через `decisionTtlHours` часов вопрос переходит в `expired`. Бот убирает кнопки и отмечает истечение. Состояние отменённого вопроса — `cancelled`. Ответы на закрытые вопросы не принимаются.",
+      "related_task_ids": [
+        "T-ZSGK-5280-WUS",
+        "T-CIJF-7326-YHG",
+        "T-VRQV-2718-VGE"
+      ],
+      "reason": "Владелец выбрал опрос по ID каждые пять минут в пределах 35 минут. ExampleAgent получает копию без терминального ввода. Описаны конкурирующие ответы и различие между ожиданием CLI и сроком вопроса."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000234",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000191",
+      "base_hash": "3AAA9A1F1491782FE8AE0F5D30C0967E9CE14BDAD6A6EA6E088EBEBF2D9B9871",
+      "code": "CDX-03",
+      "new_markdown": "**MCP tools уведомлений**\n\n| Tool | Access | Аргументы | Результат |\n| --- | --- | --- | --- |\n| `telegram_bot_notify` | write | `kind` (`done`, `info`, `error`), `source`, `project` или `cwd`, `title`, `text`, `thread_id`, `turn_id`, `dedupe_key` | `notification_id`, `delivery_state` |\n| `telegram_bot_ask_decision` | write | см. CDX-02 | `decision_id` |\n| `telegram_bot_get_decision` | read | `decision_id`, `wait_seconds` | `state`, `chosen_index`, `chosen_text`, `free_text`, `answered_at` |\n| `telegram_bot_cancel_decision` | write | `decision_id`, `reason` | `state` |\n\n### Правила обработки\n\n- Все схемы аргументов строгие (`additionalProperties: false`). Для уведомления требуется ровно одно из полей `project` и `cwd`. Если проект неизвестен, показать «другой проект».\n- Один `dedupe_key` обозначает одно поручение. Повтор возвращает идентификатор уже созданной записи без нового сообщения. Ответ на создание развилки содержит тот же `decision_id`.\n- Полный текст до 64 КБ сохраняется в истории. Краткую версию форматирует McpHost. В режиме `/mute` уведомления `done` и `info` сохраняются без отправки, ошибки и вопросы доставляются.\n- Инструменты записи при выключенном `modules.writeEnabled` и все инструменты без соответствующего права возвращают `FORBIDDEN`. Источники и агенты не могут менять разрешённые чаты.\n- Все доставки в Telegram идут через устойчивую очередь. McpHost экранирует пользовательский HTML и разделяет сообщения по границам абзацев, до 4096 символов после экранирования. После четырёх частей обычного сообщения остаётся указатель на `/history`. При открытии полной записи доступны все части.\n- Соблюдать `rateLimitPerMinute`. При HTTP 429 учитывать `retry_after`, при гарантированном отсутствии отправки повторять с экспоненциальной задержкой. Если сообщение могло быть принято, сохранить `outcome_unknown`, автоматический повтор исключить.",
+      "related_task_ids": [
+        "T-RIRF-2649-CKN",
+        "T-LAWW-2658-UAV",
+        "T-OXPO-3365-YGK",
+        "T-ZSGK-5280-WUS"
+      ],
+      "reason": "К существующим схемам добавлены правила очереди, форматирования, разрешений и неопределённого результата доставки."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000281",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000198",
+      "base_hash": "71B085EC0FB8ACCD98753A67E7F33F53C968FCCC0985F184A62597C8E0B05449",
+      "code": "HIST-01",
+      "new_markdown": "**История уведомлений и ответов**\n\nВладелец вызывает `/history [N] [проект] [decisions]`. Аргументы можно переставлять. По умолчанию показывать последние 10 записей из `notifications`, максимум 50, новые сверху. Проект выбирается по имени или однозначному префиксу без учёта регистра. Например, `/history 20 example` открывает записи ExampleProject. Фильтр `/history decisions` оставляет только вопросы и показывает их состояние. Для неверных аргументов дать краткую подсказку.\n\nКаждая строка содержит номер записи, время МСК, значок вида, проект, источник и примерно 80 символов текста. Кнопки «◀ Раньше» и «Позже ▶» открывают соседние страницы без дублей при поступлении новых сообщений. Номер на кнопке и команда `/history #<номер>` открывают полный текст частями до 4096 символов. Нажатия проверяются по TG-03 с привязкой к владельцу, чату и сообщению. Длина `callback_data` не превышает 64 байт.\n\n- `telegram_bot_history_list` требует право чтения. Параметры — `project`, `kind`, `source`, `since`, `cursor` и `limit` до 100. Ответ содержит массив `items` с полями `id`, `kind`, `project`, `source`, `title`, `short_text`, `created_at`, `decision_state` и указатель следующей страницы `next_cursor`. Непрозрачный курсор сохраняет исходные фильтры и границу по ID.\n- `telegram_bot_history_get` требует право чтения и возвращает по `notification_id` полную запись с текстом и данными решения.",
+      "related_task_ids": [
+        "T-NVVA-0801-RGV"
+      ],
+      "reason": "Уточнены формат ответа списка, привязка кнопок и стабильная пагинация."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000172",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000150",
+      "base_hash": "CA7DE33FF3F9DFA32061E7107C2C1C3B2304A03A01EFC5F5BC8736A2A6D210FE",
+      "code": "TALK-01",
+      "new_markdown": "**Как выбрать собеседника Grok**\n\nПри первом обращении обычный текст владельца уходит агенту `defaultTalkTarget`, по умолчанию ExampleAgent. Хост хранит выбранного собеседника в `kv` отдельно для каждого владельца и чата. Выбор переживает перезапуск.\n\n| Команда | Результат |\n| --- | --- |\n| `/talk` | Список включённых агентов из `agents`, их псевдонимы, отметка текущего собеседника и кнопки выбора |\n| `/talk <агент>` | Найти агента без учёта регистра по псевдониму, имени, началу имени или ID. При неоднозначности предложить кнопки с кандидатами |\n| `/talk <агент> <текст>` | Передать одно сообщение указанному агенту, сохранив текущего собеседника |\n| `/talk reset` | Вернуть собеседника по умолчанию |\n| `/who` | Показать текущего собеседника |\n\nКоманды и ответ на «Свой вариант» обрабатываются до обычного текста. Ответ на сообщение агента всегда адресуется его автору, даже если выбран другой собеседник. Остальной текст уходит текущему агенту. Хост ставит доставку в `outbox` с каналом `agent_webhook` и подтверждает приём сообщением вида «→ ExampleAgent5» или реакцией. Ошибка доставки сообщается отдельно. Для гостевых и посторонних аккаунтов маршрут закрыт.",
+      "related_task_ids": [
+        "T-BKZU-3117-KTM",
+        "T-BGED-4859-DMY"
+      ],
+      "reason": "Уточнены область сохранения выбора, приоритет ответа на вопрос и запрет поручений от гостей."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000201",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000306",
+      "base_hash": "B85A02E78C86C4999C826CC6DCCB9B161656519A1434509FCC29DF1A86DB0AEF",
+      "code": "TALK-02",
+      "new_markdown": "**Как доставить обращение Grok-боту**\n\nMcpHost ставит в `outbox` задание `agent_webhook`. Реализация `IAgentTriggerAdapter` под именем `GrokRoutineWebhookAdapter` отправляет HTTPS POST на настроенную routine агента. Переходы на другой адрес отключены. Внешний входящий порт не требуется.\n\nВладелец выбирает агента в Tray и вводит адрес получателя, имя заголовка `authHeaderName` и его полное значение в формате конкретной routine. Для проверки используется `kind=ping`. Показывать только HTTP-код либо отсутствие ответа. Адрес и ключ сохраняются атомарно через `AgentWebhookStore` с DPAPI CurrentUser и ACL текущего пользователя по образцу `TelegramBotTokenStore`. В открытой конфигурации и ответах инструментов допустим только признак `webhook_configured`. Запрещено выводить секреты в ошибки и журналы.\n\nЕсли прямой получатель отсутствует, пересылку выполняет `relayAgentId`, по умолчанию ExampleAgent. В этом случае `relay=true`, а `target` остаётся исходным адресатом. Получатель отличает повтор по стабильному `event_id`. Обычное обращение передаётся в JSON UTF-8.\n\n```json\n{\n  \"source\": \"mcphost-telegram\",\n  \"event_id\": \"…\",\n  \"kind\": \"message\",\n  \"target\": {\"id\": \"00000000-0000-0000-0000-000000000005\", \"name\": \"ExampleAgent5\"},\n  \"relay\": false,\n  \"from\": \"Owner (Telegram)\",\n  \"text\": \"…\",\n  \"reply_to_notification_id\": null,\n  \"sent_at\": \"2026-11-15T12:00:00+03:00\",\n  \"reply_hint\": \"Ответить: McpHost.Notify.exe reply --as <имя> --text-file <файл> на локальном ПК или tool telegram_bot_agent_reply\"\n}\n```\n\nДля `kind=decision_answer` добавить поля решения из CDX-02, включая проект, ID вопроса, ID потока, вопрос и ответ. Ввод текста в терминал не требуется. Гости к этому маршруту не допускаются.\n\nТайм-аут запроса — 15 секунд. Успехом считается 2xx. После сетевой ошибки, тайм-аута, ответа 5xx или 429 повторять с экспоненциальной паузой от 30 секунд до 30 минут. Остальные 4xx завершают доставку без повтора. Очередь переживает перезапуск. После окончательного отказа или исчерпания попыток владелец получает системное уведомление без адреса и ключа. Имя и формат заголовка подтверждаются при создании конкретной routine.",
+      "related_task_ids": [
+        "T-CIJF-7326-YHG",
+        "T-VJBP-5776-XIK",
+        "T-VRQV-2718-VGE"
+      ],
+      "reason": "Зафиксированы проверка получателя, обработка повторов и копия ответа без tmux. Подписки Telegram User передают метаданные и не заменяют этот маршрут."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000169",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000261",
+      "base_hash": "6F191A8DE96AE8E17969A239888EB4FE612CCBD5C4BC816B10F44CE65D8F267B",
+      "code": "TALK-03",
+      "new_markdown": "**Ответ агента владельцу**\n\nGrok-бот отвечает через McpHost. На локальном ПК он запускает `McpHost.Notify.exe reply --as \"<имя агента>\" (--text-file <путь> | --stdin) [--reply-to <notification_id>]` либо вызывает `telegram_bot_agent_reply` с правом записи. Инструмент принимает `agent` (ID или имя из реестра), `text` до 64 КБ, необязательный `reply_to_notification_id` и `dedupe_key`. Неизвестный или выключенный агент даёт `INVALID_ARGUMENT`. Повтор с прежним ключом возвращает существующий `notification_id` и состояние доставки.\n\nВладелец видит имя, например `💬 <b>ExampleAgent5</b>`. Длинный ответ делится на части по CDX-03. Полный текст хранится в истории с `kind=agent_reply`. Хост связывает каждый ID сообщения Telegram с агентом в этом чате, чтобы ответ на любую часть попал к тому же агенту по TALK-01.",
+      "related_task_ids": [
+        "T-EINE-4137-RJA"
+      ],
+      "reason": "Описана привязка всех частей длинного ответа к агенту и результат повтора."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000241",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000288",
+      "base_hash": "9B0DE33364E39FAEDBB12400958DCFE64A765CAED85B236B2DE8E26D98D79FCB",
+      "code": "CMD-01",
+      "new_markdown": "**Служебные команды владельца**\n\nВ начале работы модуль регистрирует через `setMyCommands` команды с русскими описаниями. Суффикс имени бота у команды игнорируется. Для неизвестной команды показывается подсказка `/help`. Сообщения без разрешения по TG-03 остаются без ответа.\n\n| Команда | Назначение |\n| --- | --- |\n| `/start` | Приветствие и краткая справка |\n| `/help` | Команды с примерами |\n| `/status` | Время запуска McpHost, состояние приёмника, размер очереди, число неудачных доставок, последнее уведомление каждого проекта с видом и временем, открытые вопросы, собеседник и тихий режим. Секреты и пути к файлам исключены |\n| `/history [N] [проект]` | Открыть историю по HIST-01 |\n| `/talk [агент] [текст]` и `/who` | Выбрать или проверить собеседника по TALK-01 |\n| `/mute [минуты]` | Оставлять `done` и `info` только в истории на указанный срок. По умолчанию 60 минут. Команда `/mute off` снимает ограничение. Вопросы, ошибки и ответы агентов приходят всегда |\n| `/cancel` | Прекратить ожидание текста для «Свой вариант» |",
+      "related_task_ids": [
+        "T-INKI-7537-IMA",
+        "T-EMZK-3952-JQK"
+      ],
+      "reason": "Уточнены регистрация, права отправителей и доступный владельцу статус."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000290",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000303",
+      "base_hash": "C1A947E2D6AF065E685CB59390395B2E41F1D96AB3AB6676EDC1B72281EAB16D",
+      "code": "SETUP-01",
+      "new_markdown": "**Настройка Telegram-бота на локальном ПК**\n\n### Что подготовить\n\nИспользуйте Windows под тем же пользователем, который запускает McpHost. В комплекте для win-x64 утилита находится в папке `shim` рядом с McpHost.StdioShim. Для проверки выполните `McpHost.Notify.exe --help`. Сетевые пробы ниже выполняет владелец на тестовом боте.\n\n1. Создайте отдельного Telegram-бота для Grok. Отключите его входящий вебхук и другие потребители обновлений этого же токена. В Tray откройте вкладку **Telegram bot**, нажмите «Заполнить поля из шаблона» и выберите `grok`. На вкладке Sessions сохраните токен в выбранный слот и выполните **Test bot connection**.\n2. Откройте личный чат с ботом и отправьте `/start`. Укажите свой проверенный числовой Telegram ID в `ownerUserIds`, а ID личного чата в `notifyChatId`. Для обычного личного чата с ботом это один и тот же ID. Для первичной настройки Tray должен показывать последние отклонённые ID отправителей без текста. Сверьте ID с доверенной информацией об аккаунте, например из локального результата `telegram_user_get_me`, если у вас уже настроен Telegram User. Не используйте ID самого бота. Пустой `commandChatIds` разрешает команды из чата уведомлений. Для канала явно укажите разрешённый чат команд. Пользователи из `guestUserIds` не вправе выполнять команды, нажимать кнопки или отправлять что-либо агентам.\n3. Сверьте пути `projects` и реестр `agents`. По умолчанию ExampleAgent получает новые диалоги, пересылает обращения агентам без своего получателя и получает копии решений Codex. На вкладке Policies включите Telegram bot. В `Tg user` включите общий `WriteEnabled` только после проверки остальных профилей с доступом на запись. Этот флаг действует также на другие модули.\n4. Включите защиту ключей DPAPI CurrentUser. Создайте два отдельных профиля Client, `codex-notify` и `grok-agents`, только с правами `telegram_bot:read` и `telegram_bot:write`. Сохраните настройки. Для CLI нужен идентификатор ключа `key-id`. Сами ключи остаются в хранилище. При нестандартном каталоге задайте одинаковый `--config-path` хосту и утилите.\n5. Для ExampleAgent и всех агентов с прямой доставкой подготовьте в Grok routine, принимающую HTTPS POST. Выберите строку агента в Tray, раскройте «Доставка выбранному агенту Grok», введите защищённый адрес, имя заголовка и полное значение авторизации. Формат заголовка задаёт получатель. «Сохранить получателя» работает сразу. «Проверить» отправляет тестовое событие `kind=ping` и показывает код HTTP. Проверьте, что routine не запускает реальные поручения по такому событию. Сохраните настройки модуля.\n6. Запустите хост. Убедитесь, что `telegram_bot_get_status` показывает `ready` и приёмник перешёл в `polling`. Повторите `/start`. Проверьте команды `/help`, `/who` и `/status`.\n\n### Уведомления Codex\n\nВ пользовательском `~/.codex/config.toml` задайте один ключ верхнего уровня для обоих проектов. Замените пример пути на фактический путь из публикации и укажите идентификатор ключа клиента. Не вставляйте секрет.\n\n```toml\nnotify = ['<install-dir>\\shim\\McpHost.Notify.exe', 'codex', '--key-id', '<key-id профиля codex-notify>', '--completed-only']\n```\n\n[Протокол уведомлений Codex](https://developers.openai.com/codex/config-advanced/#notifications) сообщает о завершении хода. Короткий ответ на уточнение тоже может завершать ход. Флаг `--completed-only` включает договорённость проекта. В AGENTS.md обоих проектов задайте правило выдавать в начале последнего ответа метку `[task-done]` только при фактическом завершении задачи. В Telegram сама метка не попадёт. При отсутствии метки программа ничего не отправит. Для блокирующего вопроса используйте отдельную команду.\n\n### Как Codex получает решение\n\nВыведите вопрос и варианты в консоль. Передайте тот же вопрос из файла в UTF-8. Пути к файлам и названия вариантов не должны содержать секретов.\n\n```powershell\n$id = & .\\McpHost.Notify.exe decision --project McpHost --question-file .\\question.txt --option 'Продолжить' --option 'Отложить'\nif ($LASTEXITCODE -eq 0) {\n    & .\\McpHost.Notify.exe decision-get $id --wait 35\n}\n```\n\nCLI выводит ID при создании, затем JSON со статусом при чтении. Первая проверка выполняется сразу, следующие каждые 5 минут в пределах 35 минут. Если вопрос остался `open`, вернитесь в консоль и покажите ID. Можно повторить чтение по тому же ID. Это время ожидания отличается от срока действия вопроса, который по умолчанию равен 72 часам. При ответе в консоли отмените открытый вопрос через `telegram_bot_cancel_decision` и проверьте возвращённое состояние. Если уже записан ответ Telegram, прочитайте его. При запрете локального соединения в песочнице продолжайте через консоль. Программа не вводит текст в терминал. ExampleAgent получает отдельную копию ответа.",
+      "related_task_ids": [
+        "T-OXPO-3365-YGK",
+        "T-GUCH-7511-EAO",
+        "T-VRQV-2718-VGE"
+      ],
+      "reason": "Добавлены профиль Grok, явное включение записи владельцем, фильтрация итогов и сценарий опроса без управления tmux. Сохранено требование к первичной идентификации в Tray."
+    },
+    {
+      "proposal_id": "00000000-0000-4000-8000-000000000287",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000204",
+      "base_hash": "5BBAA8364DB462C1CE5F1C844FD7819B59F06DCBF248C964C2B0A022B33E56E0",
+      "code": "SETUP-02",
+      "new_markdown": "**Сквозная приёмка владельцем на тестовом аккаунте**\n\n- [ ] Завершите по одной задаче в ExampleProject и McpHost. Проверьте имя проекта и доставку не позже 10 секунд при штатной связи. Повтор того же хода не создаёт вторую запись. Уточнение без метки остаётся в консоли.\n- [ ] Остановите хост, завершите задачу и запустите хост. Проверьте доставку из локальной очереди и удаление подтверждённого файла.\n- [ ] Создайте вопрос из CLI, ответьте кнопкой, сверьте результат `decision-get` и копию `decision_answer` у ExampleAgent. Проверьте свободный ответ, отмену и истечение.\n- [ ] Откройте `/history 5 example`, перейдите между страницами и откройте полный текст. Проверьте `/mute 30`, доставку вопроса при включённом тихом режиме и `/mute off`.\n- [ ] Напишите ExampleAgent, затем выберите `/talk helper5`. Проверьте прямую доставку и пересылку через ExampleAgent. Ответьте командой `McpHost.Notify.exe reply --as \"ExampleAgent5\" --stdin`. Проверьте имя агента и маршрут ответа на это сообщение.\n- [ ] Проверьте отказ для постороннего аккаунта, гостя и анонимного отправителя. По подставным значениям проверьте отсутствие секретов в логах, аудите, диагностике, трафике и выводе CLI.\n- [ ] Перезапустите хост с очередями в обе стороны. Сверьте историю и состояние доставки. При `outcome_unknown` перед повторной отправкой вручную проверьте, не пришло ли сообщение.\n\nДля прямой доставки подтвердить заголовок и формат запроса на реальной routine. Проверить также работу ретранслятора при отсутствии собственного получателя. Автоматические тесты с имитациями дополняют эту проверку.",
+      "related_task_ids": [
+        "T-GUCH-7511-EAO",
+        "T-VRQV-2718-VGE"
+      ],
+      "reason": "Сценарии согласованы с выбором владельца по tmux, профилям, гостевым ограничениям и итоговым уведомлениям."
+    }
+  ]
+}

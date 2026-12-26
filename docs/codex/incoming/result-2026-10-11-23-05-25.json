@@ -1,0 +1,42 @@
+{
+  "source_task_file": "task-2026-10-11-23-05-25.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000245",
+  "created_at": "2026-10-11T20:09:35+00:00",
+  "tasks": [
+    {
+      "id": "T-IKTK-3646-OGA",
+      "status": "done",
+      "summary": "Действия главного окна сгруппированы, а параметры подключения вынесены в отдельное окно Connections.",
+      "details": "Start, Stop и Restart находятся в группе Host controls; MCP Runner, MCP log, Connections и Settings — в группе Open; Exit вынесен ниже. HTTP URL, выбор клиентского профиля, копирование Bearer JSON и Hermes mcp.json перенесены в отдельное окно с двумя вкладками, доступное также из tray. Диалог использует сохранённый клиентский ключ и не генерирует новый при открытии. Повторная загрузка защищённых настроек сохраняет тот же KeyId и Bearer JSON; ключ меняется только при явной ротации или отзыве в Settings.",
+      "verification": "Снимок из задания просмотрен. Целевой тест Copied_client_bearer_key_is_stable_after_reopening_protected_settings прошёл с тестовым защитником секретов: после открытия нового SettingsService из того же хранилища JSON и KeyId совпали. Сборка McpHost.Tray прошла с 0 ошибками и 0 предупреждениями; git diff --check для затронутых исходных файлов прошёл. Интерактивная проверка нового окна WPF не выполнялась.",
+      "files": ["McpHost.Tray/MainWindow.xaml", "McpHost.Tray/MainWindow.xaml.cs", "McpHost.Tray/ConnectionWindow.xaml", "McpHost.Tray/ConnectionWindow.xaml.cs", "McpHost.Tray/App.xaml.cs", "McpHost.Tray/SettingsWindow.xaml", "Tests/McpHost.Tests/SettingsTests.cs"],
+      "spec_impact": "update",
+      "spec_reason": "UI.2 пока не описывает группы действий и отдельное окно подключения; предложение закрепляет их вместе с сохранением клиентского Bearer-ключа между запусками."
+    },
+    {
+      "id": "T-BVKV-5999-VXE",
+      "status": "done",
+      "summary": "Подтверждено сохранение полного Telegram payload в MCP log без специального скрытия.",
+      "details": "Ранее реализованная запись полного запроса и ответа telegram_user_* оставлена без изменений. Повторная проверка подтвердила отсутствие веток TelegramPayloadOmitted и SuppressTelegramPayload и получение исходного содержимого через операторский API трафика.",
+      "verification": "Повторно прошли два теста: Telegram_tool_request_and_response_are_kept_in_traffic_files и TelegramToolCallKeepsRequestAndResponsePayloadsInTrafficLog. Поиск не нашёл TelegramPayloadOmitted или SuppressTelegramPayload в исходниках и тестах. Реальный Telegram и интерактивное окно MCP log не проверялись.",
+      "files": ["McpHost.Core/Diagnostics/McpTrafficStore.cs", "McpHost/McpGateway.cs", "Tests/McpHost.Tests/McpTrafficStoreTests.cs", "Tests/McpHost.Tests/GatewayTests.cs"],
+      "spec_impact": "update",
+      "spec_reason": "UI.7 следует явно уточнить: Telegram payload сохраняется и показывается полностью, при прежней операторской авторизации и сроке хранения."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000145",
+      "base_hash": "0D942DFB0E632E7CB1A878F900F2B57119D01516C6D2249FE0A32081247A126F",
+      "proposal": "В главном окне группировать Start/Stop/Restart отдельно от действий открытия MCP Runner, MCP log, Connections и Settings. URL, выбор профиля, копирование клиентского Bearer JSON и Hermes mcp.json размещать в отдельном окне Connections. Использовать сохранённый Client-ключ без автоматической ротации при открытии окна или повторном запуске tray; смена ключа выполняется явным действием в Settings."
+    },
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000294",
+      "base_hash": "8AD6FFE509E333867C097AD352E1A7219AECA0FBF837BDFEFD0F28ADA3896FA4",
+      "proposal": "Для Telegram MCP tools сохранять в журнале и показывать в операторском MCP log полные параметры запроса и полный ответ, включая текст сообщений, без отдельной заглушки для Telegram payload. Сохранять существующие операторскую авторизацию просмотра и удаление записей через 24 часа."
+    }
+  ]
+}

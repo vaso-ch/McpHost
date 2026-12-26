@@ -1,0 +1,46 @@
+{
+  "source_task_file": "task-2026-10-10-16-09-02.md",
+  "document_id": "00000000-0000-4000-8000-000000000103",
+  "dispatch_id": "00000000-0000-4000-8000-000000000112",
+  "created_at": "2026-10-10T13:17:48Z",
+  "tasks": [
+    {
+      "id": "T-BLJP-5937-TFV",
+      "status": "done",
+      "summary": "В MCP добавлены список папок Telegram и получение участников выбранной папки.",
+      "details": "Новый telegram_user_list_folders возвращает ID и названия папок. telegram_user_list_dialogs принимает folder_id, включая пользовательские папки, и возвращает разрешённых read allowlist пользователей и других peers постранично без access_hash.",
+      "verification": "Тест Folder_catalog_and_folder_id_list_only_allowed_peers прошёл. Полный набор тестов без известной проверки Windows ACL: 264 passed, 2 skipped. Ручная проверка Telegram и UI не выполнялась.",
+      "files": ["McpHost.Core/Modules/TelegramUserModule.cs", "Tests/McpHost.Tests/TelegramTests.cs"],
+      "spec_impact": "update",
+      "spec_reason": "Текущий перечень tools не описывает список папок и выбор пользовательской папки по ID."
+    },
+    {
+      "id": "T-JYHG-8524-EDV",
+      "status": "done",
+      "summary": "История поддерживает независимые опции продвижения курсора и отметки сообщений прочитанными.",
+      "details": "get_history принимает advance_cursor (по умолчанию true) и mark_read (по умолчанию false). При advance_cursor=false позиция курсора в ответе сохраняется. mark_read вызывает Telegram readHistory до максимального ID возвращённой страницы и требует включённую запись, telegram_user:write и write allowlist; для каналов используется channels.readHistory.",
+      "verification": "Тесты History_options_control_cursor_and_pass_read_marker_intent и Send_requires_write_policy_scope_and_peer_allowlist прошли. Сборка McpHost.Tray прошла без предупреждений и ошибок. Реальный Telegram read marker не проверялся.",
+      "files": ["McpHost.Core/Modules/TelegramUserModule.cs", "McpHost.Core/Telegram/TelegramMessages.cs", "McpHost.Core/Telegram/TelegramConnection.cs", "McpHost.Tray/SettingsWindow.xaml", "McpHost.Tray/SettingsWindow.xaml.cs", "Tests/McpHost.Tests/TelegramTests.cs"],
+      "spec_impact": "update",
+      "spec_reason": "Спецификация ранее исключала mark_read; запрошена опциональная операция с изменением состояния Telegram."
+    },
+    {
+      "id": "T-YEIP-0318-UXC",
+      "status": "done",
+      "summary": "Реализован telegram_user_send_message и включён путь исполнения write tools.",
+      "details": "Отправка принимает peer, text, optional reply_to и idempotency_key; одинаковый запрос получает стабильный Telegram random_id. Возвращаются operation_id, message_id и status=sent либо безопасная ошибка OUTCOME_UNKNOWN при неопределённом результате. Registry разрешает запись только при глобальном WriteEnabled и scope telegram_user:write; модуль также проверяет write allowlist. В настройках добавлено включение write операций.",
+      "verification": "Тесты отправки и отмены запущенной write-операции прошли. Полный набор без известной проверки Windows ACL: 264 passed, 2 skipped; отдельный запуск с этой проверкой завершился её сбоем. McpHost.Tray собран без предупреждений и ошибок; git diff --check прошёл. Реальная отправка в Telegram не выполнялась.",
+      "files": ["McpHost.Core/Modules/TelegramUserModule.cs", "McpHost.Core/Modules/ModuleRegistry.cs", "McpHost.Core/Telegram/TelegramMessages.cs", "McpHost.Core/Telegram/TelegramConnection.cs", "McpHost.Core/Telegram/TelegramSessionManager.cs", "McpHost/Program.cs", "McpHost.Tray/SettingsWindow.xaml", "McpHost.Tray/SettingsWindow.xaml.cs", "Tests/McpHost.Tests/TelegramTests.cs", "Tests/McpHost.Tests/RegistryTests.cs"],
+      "spec_impact": "update",
+      "spec_reason": "Описание помечало send_message отсутствующим и исключало mark_read; нужно зафиксировать реализованные входы, результат и защитные условия записи."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000178",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000106",
+      "base_hash": "8CB5EC71030F03BCC44DDD5E7EE9BDE8462B4B1266BF6E74AA0B73896AA88D69",
+      "proposal": "Добавить telegram_user_list_folders с ID и названием папки; telegram_user_list_dialogs принимает folder_id для main, archived и пользовательских папок и фильтрует peers по read allowlist. telegram_user_get_history принимает advance_cursor (default true) и mark_read (default false); mark_read требует включённые write operations, scope telegram_user:write и write allowlist для peer. telegram_user_send_message принимает peer type/ID, text, optional reply_to и обязательный idempotency_key; требует те же три разрешения записи и возвращает operation_id, message_id, status=sent либо OUTCOME_UNKNOWN при неопределённом исходе. Текст сообщений и ключ идемпотентности не пишутся в audit/logs; автоматический повтор отправки не выполняется."
+    }
+  ]
+}

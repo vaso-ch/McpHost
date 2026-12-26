@@ -1,0 +1,42 @@
+<Window x:Class="McpHost.Tray.KeyEditorWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Ключ и права" Width="560" Height="570" MinWidth="450" MinHeight="410"
+ WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="#F5F7FB" Foreground="#162C45" FontSize="13">
+ <Window.Resources><ResourceDictionary Source="SettingsStyles.xaml"/></Window.Resources>
+ <DockPanel>
+  <Border Background="White" DockPanel.Dock="Bottom" Padding="18,10" BorderBrush="#DDE4EE" BorderThickness="0,1,0,0">
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+    <Button Content="Отмена" IsCancel="True"/>
+    <Button Content="Применить к форме" Style="{StaticResource Primary}" IsDefault="True" Click="Apply_Click"/>
+   </StackPanel>
+  </Border>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+   <StackPanel Margin="20">
+    <TextBlock x:Name="Heading" Style="{StaticResource Heading}"/>
+    <TextBlock Text="Изменения вступят в силу после нажатия «Сохранить настройки» в основном окне." Style="{StaticResource Muted}"/>
+    <Border Style="{StaticResource Card}"><StackPanel>
+     <Label Content="ID клиента" Target="{Binding ElementName=ClientId}"/>
+     <TextBox x:Name="ClientId" MaxLength="64"/>
+     <TextBlock x:Name="ClientHint" Text="Латинские буквы, цифры, точка, дефис и подчёркивание. Первый символ — буква или цифра." Style="{StaticResource Muted}"/>
+     <StackPanel x:Name="NameFields" Visibility="Collapsed">
+      <Label Content="Имя подключения" Target="{Binding ElementName=ConnectionName}"/>
+      <TextBox x:Name="ConnectionName" MaxLength="80"/>
+      <TextBlock Text="До 80 символов. Оставьте поле пустым, чтобы показывать ID клиента. Имя видно в настройках и MCP Runner. Права, ключ и привязки сохранятся." Style="{StaticResource Muted}"/>
+     </StackPanel>
+     <StackPanel x:Name="ScopeFields">
+     <Label Content="Права профиля" Target="{Binding ElementName=Scopes}"/>
+     <TextBlock x:Name="ScopeHint" Text="По одному праву на строку, например telegram_user:read. Для записи нужно отдельное разрешение." Style="{StaticResource Muted}"/>
+     <CheckBox x:Name="BotWrite" Visibility="Collapsed" Content="Разрешить отправку через бота" Click="BotWrite_Click"/>
+     <TextBox x:Name="Scopes" AcceptsReturn="True" MinLines="3" MaxLines="7" VerticalScrollBarVisibility="Auto"/>
+     </StackPanel>
+     <StackPanel x:Name="Import">
+      <Label Content="Импорт ключа · оставьте поле пустым для генерации" Target="{Binding ElementName=NewSecret}"/>
+      <PasswordBox x:Name="NewSecret" MaxLength="4096"/>
+     </StackPanel>
+    </StackPanel></Border>
+    <TextBlock x:Name="Error" Foreground="#AB2430" AutomationProperties.LiveSetting="Polite"/>
+   </StackPanel>
+  </ScrollViewer>
+ </DockPanel>
+</Window>

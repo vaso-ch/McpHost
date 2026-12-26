@@ -1,0 +1,32 @@
+{
+  "source_task_file": "task-2026-10-11-01-08-05.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000166",
+  "created_at": "2026-10-10T22:14:54Z",
+  "tasks": [
+    {
+      "id": "T-LYBP-1777-OUW",
+      "status": "done",
+      "summary": "Добавлены журнал MCP-команд за 24 часа и окно просмотра запросов и ответов в tray.",
+      "details": "Хост сохраняет аутентифицированные MCP-запросы, полный текст возвращённого HTTP-ответа и метаданные: время UTC, clientId, метод JSON-RPC, имя инструмента, HTTP-статус и краткий итог. Записи распределены по 30-минутным папкам с индексным JSONL-файлом и отдельными файлами полезной нагрузки под ACL текущего пользователя. Записи старше 24 часов удаляются при работе и при следующем запуске, включая записи внутри текущей временной папки. Локальный операторский API отдаёт страницы таблицы и подробности, а запросы клиентов без операторского ключа отклоняет. В главном окне и tray-меню появился пункт MCP log: таблица с навигацией и подробный запрос/ответ во вкладках View и Raw, использующих HTML-рендерер MCP Runner. Ошибка записи журнала не прерывает MCP-ответ и отражается в диагностике.",
+      "verification": "Сборка McpHost.Tray и зависимых проектов прошла без ошибок и предупреждений. 22 теста GatewayTests и McpTrafficStoreTests прошли. HTTP-тест проверил запись initialize, notification и tools/call, аргументы и ответ, чтение через операторский API, отказ без ключа и сохранение отклонённого MCP-ответа. Тесты хранилища проверили чтение после повторного открытия, удаление после 24 часов и удаление записи внутри 30-минутной папки. git diff --check для изменённых отслеживаемых файлов этой задачи прошёл. Интерактивная проверка WPF-окна на рабочем столе не выполнялась.",
+      "files": [
+        "McpHost.Core/Diagnostics/McpTrafficStore.cs",
+        "McpHost.Core/Diagnostics/DiagnosticsHub.cs",
+        "McpHost.Core/Settings/SettingsService.cs",
+        "McpHost.Core/Settings/SettingsHostClient.cs",
+        "McpHost/McpGateway.cs",
+        "McpHost.Tray/TrafficWindow.xaml",
+        "McpHost.Tray/TrafficWindow.xaml.cs",
+        "McpHost.Tray/MainWindow.xaml",
+        "McpHost.Tray/MainWindow.xaml.cs",
+        "McpHost.Tray/App.xaml.cs",
+        "Tests/McpHost.Tests/McpTrafficStoreTests.cs",
+        "Tests/McpHost.Tests/GatewayTests.cs"
+      ],
+      "spec_impact": "none",
+      "spec_reason": "Реализовано действующее требование UI.7; его формулировка не требует изменения."
+    }
+  ],
+  "spec_updates": []
+}

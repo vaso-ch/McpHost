@@ -1,0 +1,51 @@
+{
+  "source_task_file": "task-2026-10-10-16-48-57.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000107",
+  "created_at": "2026-10-10T13:51:17Z",
+  "tasks": [
+    {
+      "id": "T-BKSJ-8566-MNQ",
+      "status": "done",
+      "summary": "Настройка записи Telegram user перенесена в Tg user; runner получает профиль для инструментов Tg user.",
+      "details": "На Policies больше нет настроек Telegram user. При сохранении включённого Tg user создаётся клиент с telegram_user:read, если действующего профиля с таким scope нет. Runner выбирает профиль с этим scope первым, когда модуль включён, и подсказывает причину пустого каталога при недостающем scope. Write scope автоматически не выдаётся.",
+      "verification": "42 теста SettingsEditorTests и McpRunnerTests прошли, включая создание read-профиля, его приоритет в runner и сообщение при пустом каталоге. McpHost.Tray собран без предупреждений и ошибок; git diff --check прошёл. Ручная проверка окна WPF не выполнялась.",
+      "files": [
+        "McpHost.Tray/SettingsWindow.xaml",
+        "McpHost.Tray/SettingsWindow.xaml.cs",
+        "McpHost.Core/Settings/SettingsEditor.cs",
+        "McpHost.Core/Runner/McpRunnerClient.cs",
+        "Tests/McpHost.Tests/SettingsEditorTests.cs",
+        "Tests/McpHost.Tests/McpRunnerTests.cs"
+      ],
+      "spec_impact": "update",
+      "spec_reason": "UI.4 описывает Telegram login, но не размещение настроек Telegram user и профиль для обнаружения его инструментов в runner."
+    },
+    {
+      "id": "T-MIMF-8237-WQM",
+      "status": "done",
+      "summary": "Окно runner получило изменяемую высоту формы и ответа и более компактную панель инструментов.",
+      "details": "Между формой аргументов и областью ответа добавлен вертикальный разделитель. Заголовок Arguments объединён с вкладками формы и JSON. Кнопка Refresh уменьшена и выровнена по верхнему краю каталога; начальная высота окна увеличена.",
+      "verification": "McpHost.Tray собран без предупреждений и ошибок; 42 теста SettingsEditorTests и McpRunnerTests прошли; git diff --check прошёл. Перетаскивание разделителя в работающем окне WPF вручную не проверялось.",
+      "files": [
+        "McpHost.Tray/RunnerWindow.xaml"
+      ],
+      "spec_impact": "update",
+      "spec_reason": "UI.5 описывает элементы runner, но не форму аргументов и изменяемое пользователем разделение областей формы и ответа."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000284",
+      "base_hash": "550F723BA3C256EAEF07007D02834440001BF32852334A7B59CD224FE70F43E1",
+      "proposal": "Настройки включения Telegram user MCP, разрешения write-операций, подключения и allowlist находятся на вкладке Tg user; на Policies настроек Telegram user нет. При сохранении включённого модуля без действующего клиента с telegram_user:read создаётся отдельный локальный read-профиль для MCP Runner. Write-доступ требует отдельного telegram_user:write и разрешения peer."
+    },
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000272",
+      "base_hash": "40555C2D139FEA1FE150ED26E530870F400EB3E13715919F8D8E8744F8922D12",
+      "proposal": "Runner предлагает форму аргументов по inputSchema и JSON-редактор во вкладках общего блока Arguments. Пользователь может перетаскивать разделитель между аргументами и Response, меняя высоту обеих областей. Кнопка обновления каталога компактна. При включённом Telegram user runner предпочитает профиль с telegram_user:read; каталог по-прежнему ограничен scope выбранного клиента и политикой host."
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "source_task_file": "task-2026-10-11-22-49-57.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000130",
+  "created_at": "2026-10-11T19:52:08+00:00",
+  "tasks": [
+    {
+      "id": "T-BFJF-7869-PDA",
+      "status": "done",
+      "summary": "В главном окне добавлены предпросмотр и копирование Hermes mcp.json с секцией mcpServers.",
+      "details": "JSON содержит запись mcphost с command на установленный McpHost.StdioShim.exe и args с --config-path к текущему каталогу настроек. Shim сам берёт сохранённый SharedApplication-ключ и соединяется с работающим host, поэтому секрет в mcp.json не включается. Окно ищет shim в пакетной и стандартной Debug/Release раскладке. Копирование недоступно, если shim или SharedApplication-ключ отсутствует либо host работает на прежнем порту после смены настроек. Текст окна напоминает выдать ключу нужные scopes. Совместимость с конкретным экземпляром Hermes не проверялась.",
+      "verification": "Тест Hermes_mcp_json_uses_the_installed_stdio_shim_and_same_settings_directory прошёл: проверены поиск shim в пакетной и Debug-раскладке, command, args и отсутствие Authorization в JSON. Сборка McpHost.Tray прошла с 0 ошибками и 0 предупреждениями. git diff --check для изменённых исходных файлов прошёл. Интерактивное копирование в WPF и запуск Hermes не выполнялись.",
+      "files": ["McpHost.Core/Settings/McpConnectionSnippet.cs", "McpHost.Tray/MainWindow.xaml", "McpHost.Tray/MainWindow.xaml.cs", "Tests/McpHost.Tests/SettingsTests.cs"],
+      "spec_impact": "update",
+      "spec_reason": "Текущее требование UI.2 не описывает копируемый mcp.json для Hermes и условия его применимости."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000145",
+      "base_hash": "0D942DFB0E632E7CB1A878F900F2B57119D01516C6D2249FE0A32081247A126F",
+      "proposal": "В главном окне предоставить предпросмотр и копирование Hermes mcp.json с mcpServers.mcphost: command указывает на локальный McpHost.StdioShim.exe, args передаёт --config-path текущего каталога настроек. Секрет не включать в JSON: shim использует активный SharedApplication-ключ из защищённого хранилища. Если shim или такой ключ отсутствует либо host работает на прежнем порту после смены настроек, объяснить причину и не копировать заведомо неработающую конфигурацию. Host должен быть запущен до подключения клиента; нужные scopes задаются ключу в Settings."
+    }
+  ]
+}

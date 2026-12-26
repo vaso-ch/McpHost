@@ -1,0 +1,82 @@
+{
+  "source_task_file": "task-2026-10-11-01-20-53.md",
+  "document_id": "00000000-0000-4000-8000-000000000103",
+  "dispatch_id": "00000000-0000-4000-8000-000000000247",
+  "created_at": "2026-10-11T07:17:39Z",
+  "tasks": [
+    {
+      "id": "T-BLJP-5937-TFV",
+      "status": "done",
+      "summary": "Папки Telegram и разрешённые пользователи/диалоги по folder_id возвращаются через MCP.",
+      "details": "Перепроверены telegram_user_list_folders и telegram_user_list_dialogs с main, archived и пользовательским folder_id. Диалоги фильтруются разрешениями, выдаются страницами и не содержат access_hash. Канал, выбранный только для записи, теперь отображается в списке при наличии write scope и включённой записи.",
+      "verification": "Профильные тесты TelegramFolderTests и TelegramTests вошли в запуск: 121 passed, 1 skipped в общей выборке. Живой Telegram не подключался.",
+      "files": ["McpHost.Core/Modules/TelegramUserModule.cs", "McpHost.Core/Telegram/TelegramConnection.cs", "Tests/McpHost.Tests/TelegramTests.cs", "Tests/McpHost.Tests/TelegramFolderTests.cs"],
+      "spec_impact": "update",
+      "spec_reason": "Таблица §1.3 не содержит list_folders/folder_id; список диалогов теперь включает выбранные read или write peers с разными правами на содержимое."
+    },
+    {
+      "id": "T-JYHG-8524-EDV",
+      "status": "done",
+      "summary": "История поддерживает advance_cursor и mark_read.",
+      "details": "advance_cursor по умолчанию true; false сохраняет входную позицию. mark_read по умолчанию false; true требует включённой записи, telegram_user:write и peer в write allowlist. Для каналов используется channels.readHistory.",
+      "verification": "Проверено профильными тестами в общей выборке 121 passed, 1 skipped. Реальная отметка прочитанного в Telegram не выполнялась.",
+      "files": ["McpHost.Core/Modules/TelegramUserModule.cs", "McpHost.Core/Telegram/TelegramConnection.cs", "Tests/McpHost.Tests/TelegramTests.cs"],
+      "spec_impact": "update",
+      "spec_reason": "Запрошенный mark_read меняет прежнее исключение этой операции из первой версии."
+    },
+    {
+      "id": "T-YEIP-0318-UXC",
+      "status": "done",
+      "summary": "Все восемь Telegram user tools доступны, включая отправку текста.",
+      "details": "Повторно проверены get_me, connection_status, list_folders, list_dialogs, get_history, get_message, search_messages и send_message. Отправка требует write policy, scope, write allowlist и idempotency_key; неопределённый исход возвращает OUTCOME_UNKNOWN. Содержимое Telegram вызовов теперь исключено из журнала MCP: запрос и ответ заменяются пометкой до записи ответа на диск, обычный MCP ответ клиенту сохраняется.",
+      "verification": "Профильная выборка GatewayTests, McpTrafficStoreTests и TelegramTests: 121 passed, 1 skipped всего вместе с Runner и Settings тестами. Тесты проверили фильтрацию, отправку и отсутствие текста/query в файлах журнала. Реальная отправка не выполнялась.",
+      "files": ["McpHost.Core/Modules/TelegramUserModule.cs", "McpHost.Core/Diagnostics/McpTrafficStore.cs", "McpHost/McpGateway.cs", "Tests/McpHost.Tests/TelegramTests.cs", "Tests/McpHost.Tests/McpTrafficStoreTests.cs", "Tests/McpHost.Tests/GatewayTests.cs"],
+      "spec_impact": "update",
+      "spec_reason": "§1.3 ошибочно помечает send_message отсутствующим и не описывает исключение содержимого Telegram из нового общего журнала MCP."
+    },
+    {
+      "id": "T-KCGO-8375-DPI",
+      "status": "done",
+      "summary": "Telegram user доступен в MCP Runner через локальный профиль.",
+      "details": "При сохранении настроек с включённым Telegram user создаётся local-telegram-user с telegram_user:read, если нет активного ключа с этим scope. Runner показывает этот профиль первым и получает разрешённые tools из MCP catalog. Для испытания send_message нужно отдельно добавить telegram_user:write, включить запись и выбрать peer в write allowlist.",
+      "verification": "McpRunnerTests и SettingsEditorTests вошли в профильный запуск: 121 passed, 1 skipped всего. McpHost.Tray собран с 0 warnings и 0 errors. Интерактивная проверка окна Runner не проводилась.",
+      "files": ["McpHost.Core/Runner/McpRunnerClient.cs", "McpHost.Core/Settings/SettingsEditor.cs", "McpHost.Tray/SettingsWindow.xaml.cs", "Tests/McpHost.Tests/McpRunnerTests.cs", "Tests/McpHost.Tests/SettingsEditorTests.cs"],
+      "spec_impact": "none",
+      "spec_reason": "Это исправление доступности уже требуемого модуля в Runner; менять формулировку требования не нужно."
+    },
+    {
+      "id": "T-KWFM-4851-KJU",
+      "status": "done",
+      "summary": "Для Grok через MCP действуют разрешения на выбранные Telegram peers.",
+      "details": "В list_dialogs попадают только peers из read allowlist и, при наличии write scope и включённой записи, из write allowlist. Не выбранные peers отсутствуют в списке. История, сообщение и поиск требуют read allowlist; отправка и mark_read требуют write scope, включённой записи и write allowlist. Канал только для записи виден в списке, но читать его сообщения нельзя. Содержимое сообщений и поисковые запросы не сохраняются в MCP traffic. Внешний Grok Bot не подключался: для него нужны пользовательский ключ и доступный HTTPS маршрут к локальному host.",
+      "verification": "Добавлен тест write-only peer: виден в списке, чтение запрещено, отправка разрешена. Общая профильная выборка: 121 passed, 1 skipped. Живой тест с Grok Bot не выполнялся.",
+      "files": ["McpHost.Core/Modules/TelegramUserModule.cs", "McpHost.Core/Diagnostics/McpTrafficStore.cs", "McpHost/McpGateway.cs", "Tests/McpHost.Tests/TelegramTests.cs", "Tests/McpHost.Tests/GatewayTests.cs"],
+      "spec_impact": "update",
+      "spec_reason": "§1.6 следует уточнить для write-only peers: видимость названия не даёт права читать сообщения."
+    },
+    {
+      "id": "T-BIPG-7936-XVT",
+      "status": "done",
+      "summary": "Описан порядок подключения Grok Bot к локальному McpHost.",
+      "details": "1. В McpHost включить Telegram user, войти в Telegram, выбрать read/write peers и включить запись только при необходимости. 2. В Keys & scopes импортировать известный секрет длиной не менее 32 ASCII символов для отдельного Client ключа Grok: telegram_user:read; telegram_user:write добавлять только для отправки/mark_read. Сохранить настройки. 3. Grok Bot поддерживает Custom MCP Server / Remote HTTPS; его серверу нужен публично доступный HTTPS URL. McpHost слушает 127.0.0.1:17841/mcp, поэтому нужен HTTPS tunnel/reverse proxy на этот адрес. Прокси должен передавать Authorization: Bearer <секрет> и переписывать Host на 127.0.0.1:17841: шлюз проверяет Host. Если Grok передаёт Origin, его точное значение надо разрешить в настройках McpHost. 4. В Plugins бота добавить Custom MCP Server, Remote HTTPS, URL вида https://<домен-туннеля>/mcp и этот bearer credential. Сначала проверить tools/list, затем telegram_user_list_dialogs и чтение разрешённого peer; отправку проверять лишь после отдельного включения write. Официальные источники: https://docs.x.ai/grok-bot/team-bots ; https://docs.x.ai/grok/connectors/custom-mcp-tunneling ; https://ngrok.com/docs/gateway/examples/ollama . Пример ngrok traffic policy: on_http_request с add-headers/config/headers/host: 127.0.0.1:17841; запуск ngrok http 17841 --traffic-policy-file <имя-файла>. Туннель и учётная запись Grok здесь не создавались.",
+      "verification": "Проверены локальные настройки host (loopback, порт 17841, путь /mcp, проверка Host/Origin), требования к секрету и официальная документация xAI/ngrok. Фактическое подключение Grok Bot не проверялось.",
+      "files": ["McpHost.Core/Settings/SettingsModels.cs", "McpHost.Core/Settings/SettingsValidation.cs", "McpHost/McpGateway.cs", "McpHost.Tray/SettingsWindow.xaml"],
+      "spec_impact": "none",
+      "spec_reason": "Это объяснение подключения по запросу; код или требования подключения не менялись."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000178",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000106",
+      "base_hash": "8CB5EC71030F03BCC44DDD5E7EE9BDE8462B4B1266BF6E74AA0B73896AA88D69",
+      "proposal": "Добавить telegram_user_list_folders и folder_id для списка диалогов. В списке видны peers, выбранные для read, и peers, выбранные только для write при включённой записи и write scope; чтение сообщений требует read allowlist. get_history принимает advance_cursor (default true) и mark_read (default false); mark_read требует write scope, включённую запись и write allowlist, поэтому больше не исключён из первой версии. send_message реализован: обязательны text и idempotency_key, optional reply_to; возможен OUTCOME_UNKNOWN. Содержимое Telegram вызовов, включая message text и search query, исключено из MCP traffic и audit."
+    },
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000178",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000280",
+      "base_hash": "1995D13DB53290D782E45B940BC50627C7BF42CE6EE0DB0F24BD2656C5FCE55A",
+      "proposal": "Для Grok в списке диалогов отображаются только выбранные read или write peers. Выбор только write разрешает видеть название и отправлять сообщения, но не читать историю или поиск. Выбор только read разрешает чтение, но не отправку. Внешнее подключение Grok Bot к локальному McpHost требует аутентифицированный HTTPS маршрут; локальный host остаётся на 127.0.0.1."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "source_task_file": "task-2026-10-11-23-18-07.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000139",
+  "created_at": "2026-10-11T20:31:30+00:00",
+  "tasks": [
+    {
+      "id": "T-DHPF-2767-GEP",
+      "status": "done",
+      "summary": "Обновлён Debug stdio shim из конфигурации Hermes; подключение MCP initialize к работающему host прошло.",
+      "details": "Указанный в mcp.json shim использовал McpHost.Core.dll от 10 октября, тогда как работающий tray использует Core от 11 октября и сохранённый settings.json содержит новые поля модулей. Старый shim завершался при загрузке настроек. Debug shim пересобран с текущим Core. В проект tray добавлена зависимость сборки от проекта shim без ссылки на его сборку в UI; будущая сборка tray обновляет shim. Ошибка загрузки настроек теперь сообщает безопасный код SettingsError. Сам клиент Hermes после состояния parked должен повторно запросить подключение; его запуск не выполнялся.",
+      "verification": "До пересборки тот же shim с тем же --config-path выдавал 'settings could not be loaded'. После пересборки он с пустым stdin завершился с кодом 0; пробный MCP initialize через него к локальному host вернул protocolVersion 2025-11-25 и capabilities.tools. SHA-256 McpHost.Core.dll в Debug Core и Debug shim совпал. Пять выбранных тестов ShimTests прошли. Сборка tray в отдельный каталог прошла с 0 ошибками и 0 предупреждениями; git diff --check для двух изменённых файлов прошёл. Обычная Debug-сборка tray не завершилась из-за DLL/PDB, занятых запущенным tray; сборка самого shim в этом запуске прошла. Непосредственное переподключение клиента Hermes не проверялось.",
+      "files": ["McpHost.Tray/McpHost.Tray.csproj", "McpHost.StdioShim/ShimApplication.cs"],
+      "spec_impact": "none",
+      "spec_reason": "Исправлены устаревшая Debug-сборка shim и её диагностика; требование UI.2 о подключении и управлении host не меняется."
+    }
+  ],
+  "spec_updates": []
+}

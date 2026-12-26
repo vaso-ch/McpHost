@@ -1,0 +1,646 @@
+<Window x:Class="McpHost.Tray.SettingsWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="McpHost · Настройки" Width="1130" Height="810" MinWidth="850" MinHeight="580"
+ WindowStartupLocation="CenterOwner" Background="#F5F7FB" FontFamily="Segoe UI" FontSize="13" Foreground="#162C45">
+ <Window.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="SettingsStyles.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+  <DataTemplate x:Key="WatchDetail">
+   <DockPanel Margin="6,2">
+    <Button DockPanel.Dock="Right" Content="Остановить" Tag="{Binding WatchId}" Click="StopWatch_Click" VerticalAlignment="Center"/>
+    <Button DockPanel.Dock="Right" Content="{Binding TaskLabel}" Tag="{Binding Info}" Click="WatchTask_Click" VerticalAlignment="Center"
+            ToolTip="Разрешает использовать новые ответы только как сведения по вашему поручению до продления или остановки подписки.">
+     <Button.Style>
+      <Style TargetType="Button">
+       <Setter Property="Padding" Value="12,7"/>
+       <Setter Property="Margin" Value="0,4,8,4"/>
+       <Style.Triggers><DataTrigger Binding="{Binding Info.Grok}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+      </Style>
+     </Button.Style>
+    </Button>
+    <TextBlock VerticalAlignment="Center" Text="{Binding Summary}" Margin="4,0,10,0"/>
+   </DockPanel>
+  </DataTemplate>
+  <DataTemplate x:Key="PeerWatches">
+   <ItemsControl ItemsSource="{Binding Watches}" ItemTemplate="{StaticResource WatchDetail}"/>
+  </DataTemplate>
+  </ResourceDictionary>
+ </Window.Resources>
+ <DockPanel>
+  <Border DockPanel.Dock="Top" Background="White" BorderBrush="#DDE4EE" BorderThickness="0,0,0,1" Padding="22,14">
+   <DockPanel>
+    <Grid DockPanel.Dock="Right" Width="310">
+     <TextBox x:Name="SectionSearch" Margin="0" Padding="32,7,35,7" TextChanged="SectionSearch_Changed" KeyDown="SectionSearch_KeyDown" AutomationProperties.Name="Поиск по разделам"/>
+     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE721;" VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False"/>
+     <TextBlock x:Name="SearchHint" Text="Найти раздел" Margin="33,0,0,0" Foreground="#516780" VerticalAlignment="Center" IsHitTestVisible="False"/>
+     <Button x:Name="ClearSearch" Content="×" AutomationProperties.Name="Очистить поиск" Visibility="Collapsed" Margin="2" Padding="8,1" HorizontalAlignment="Right" Click="ClearSearch_Click"/>
+    </Grid>
+    <StackPanel Orientation="Horizontal">
+     <TextBlock Text="McpHost" FontWeight="SemiBold" Foreground="#145BAC" FontSize="20" VerticalAlignment="Center"/>
+     <TextBlock Text="Настройки" FontWeight="SemiBold" FontSize="20" Margin="24,0,0,0" VerticalAlignment="Center"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="#DDE4EE" BorderThickness="0,1,0,0" Padding="22,10,14,10">
+   <DockPanel>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+     <Button Content="Отменить" Click="Discard_Click"/>
+     <Button x:Name="SaveButton" Content="Сохранить настройки" Click="Save_Click" Style="{StaticResource Primary}"/>
+    </StackPanel>
+    <TextBlock x:Name="Message" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center" Margin="0,0,16,0" Foreground="#345170"/>
+   </DockPanel>
+  </Border>
+  <Grid>
+  <TabControl x:Name="SettingsTabs" Style="{StaticResource SettingsNavigation}" SelectionChanged="SettingsTabs_SelectionChanged">
+   <TabItem x:Name="AgentsTab" Header="Боты и агенты" Tag="&#xE902;" ToolTip="Grok webhook вебхук агент получатель">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="24,20,24,12">
+    <TextBlock Text="Боты и агенты" Style="{StaticResource Heading}"/>
+    <TextBlock Text="Свяжите каждого агента с его вебхуком Grok Bot. Кнопка «Проверить» отправляет одно тестовое сообщение ping." Style="{StaticResource Muted}"/>
+    <Border Style="{StaticResource Card}">
+     <StackPanel>
+      <DockPanel>
+       <WrapPanel DockPanel.Dock="Right">
+        <Button Content="+ Добавить" Click="AddAgent_Click"/>
+       </WrapPanel>
+       <TextBlock Text="Агенты" Style="{StaticResource Subheading}" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Border x:Name="AgentsEmpty" Background="#F1F6FE" CornerRadius="8" Padding="18" Margin="0,10,0,0">
+       <StackPanel>
+        <TextBlock Text="Добавьте своего агента" FontSize="16" FontWeight="SemiBold"/>
+        <TextBlock Text="Нажмите «+ Добавить», задайте имя и откройте «Вебхук…». У каждого агента свой получатель Grok Bot. Для нескольких агентов повторите эти действия." Style="{StaticResource Muted}"/>
+       </StackPanel>
+      </Border>
+      <Grid x:Name="AgentEditor" Margin="0,12,0,0">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="2*" MinWidth="168"/><ColumnDefinition Width="3*" MinWidth="310"/></Grid.ColumnDefinitions>
+       <ListBox x:Name="BotAgents" SelectionMode="Single" SelectionChanged="BotAgent_Changed"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled" Height="324" HorizontalContentAlignment="Stretch"
+                BorderThickness="0" Background="#F5F7FB" VerticalAlignment="Top" AutomationProperties.Name="Список агентов">
+        <ListBox.ItemContainerStyle>
+         <Style TargetType="ListBoxItem">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+          <Setter Property="Template">
+           <Setter.Value>
+            <ControlTemplate TargetType="ListBoxItem">
+             <Border x:Name="Row" CornerRadius="6" Margin="3,2" Padding="12,8" Background="Transparent">
+              <ContentPresenter/>
+             </Border>
+             <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#EBF0F8"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#DDEBFF"/><Setter Property="Foreground" Value="#114982"/></Trigger>
+             </ControlTemplate.Triggers>
+            </ControlTemplate>
+           </Setter.Value>
+          </Setter>
+         </Style>
+        </ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate>
+         <DataTemplate>
+          <StackPanel>
+           <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+           <TextBlock Text="{Binding Delivery}" Margin="0,2,0,0" Foreground="#52647A" FontSize="12"/>
+          </StackPanel>
+         </DataTemplate>
+        </ListBox.ItemTemplate>
+       </ListBox>
+       <StackPanel Grid.Column="1" DataContext="{Binding SelectedItem, ElementName=BotAgents}" Margin="20,0,0,0">
+        <DockPanel>
+         <CheckBox DockPanel.Dock="Right" Content="Включён" IsChecked="{Binding Enabled, Mode=TwoWay}" Click="AgentFields_LostFocus" Margin="4,2"/>
+         <TextBlock Text="Имя агента" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TextBox x:Name="AgentName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" LostFocus="AgentFields_LostFocus"/>
+        <TextBlock Text="Идентификатор агента"/>
+        <TextBox x:Name="AgentIdentifier" MaxLength="64" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"
+                 IsReadOnly="{Binding Locked}" LostFocus="AgentFields_LostFocus" FontSize="12"/>
+        <TextBlock Text="Псевдонимы через точку с запятой"/>
+        <TextBox Text="{Binding Aliases, UpdateSourceTrigger=PropertyChanged}"/>
+        <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}"/>
+        <WrapPanel>
+         <Button Content="Вебхук…" x:Name="AgentWebhook" Style="{StaticResource Primary}" Click="AgentWebhook_Click"/>
+         <Button x:Name="TestAgentWebhook" Content="Проверить" Click="TestAgentWebhook_Click" ToolTip="Отправить ping на сохранённый вебхук"/>
+         <Button Content="Удалить агента" Style="{StaticResource Danger}" Click="RemoveAgent_Click"/>
+        </WrapPanel>
+       </StackPanel>
+      </Grid>
+      <TextBlock x:Name="AgentHint" Foreground="#254F81" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
+     </StackPanel>
+    </Border>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem x:Name="BotTab" Header="Telegram Bot" Tag="&#xE715;" ToolTip="бот уведомления token токен команды владельцы проекты BotFather ключи маршруты агенты">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="24,20,24,12">
+    <TextBlock Text="Telegram Bot" Style="{StaticResource Heading}"/>
+    <TextBlock Text="Все настроенные боты работают одновременно. У каждого свои токен, агенты и подключения. Пользователи, чаты, проекты и лимиты общие." Style="{StaticResource Muted}"/>
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <DockPanel>
+     <Button DockPanel.Dock="Right" Tag="AgentsTab" Content="Боты и агенты →" Click="GoToPage_Click"/>
+     <CheckBox x:Name="TelegramBot" Checked="BotSetup_Changed" Unchecked="BotSetup_Changed" Content="Включить Telegram Bot" FontWeight="SemiBold"/>
+    </DockPanel>
+    <TextBlock x:Name="BotSavedState" FontWeight="SemiBold" Foreground="#254F81" Margin="0,6"/>
+    <TextBlock x:Name="BotRequirements" AutomationProperties.LiveSetting="Polite"/>
+    <WrapPanel Margin="0,6,0,0">
+     <Button Content="Пользователи и чаты →" Click="OpenBotChats_Click"/>
+     <Button Content="Разрешение на запись →" Tag="PoliciesTab" Click="GoToPage_Click"/>
+    </WrapPanel>
+    </StackPanel></Border>
+    <Border Style="{StaticResource Card}">
+     <Grid x:Name="BotEditor">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="3*" MinWidth="165"/><ColumnDefinition Width="7*" MinWidth="312"/></Grid.ColumnDefinitions>
+      <StackPanel>
+       <TextBlock Text="Боты" Style="{StaticResource Subheading}" Margin="0,0,0,8"/>
+       <ListBox x:Name="BotList" SelectionChanged="BotList_Changed" SelectionMode="Single" Height="232"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled" BorderThickness="0" Background="#F5F7FB" AutomationProperties.Name="Список ботов">
+        <ListBox.ItemContainerStyle>
+         <Style TargetType="ListBoxItem">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+          <Setter Property="Template">
+           <Setter.Value>
+            <ControlTemplate TargetType="ListBoxItem">
+             <Border x:Name="Row" CornerRadius="6" Margin="3,2" Padding="12,8" Background="Transparent">
+              <ContentPresenter/>
+             </Border>
+             <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#EBF0F8"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#DDEBFF"/><Setter Property="Foreground" Value="#114982"/></Trigger>
+             </ControlTemplate.Triggers>
+            </ControlTemplate>
+           </Setter.Value>
+          </Setter>
+         </Style>
+        </ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate>
+         <DataTemplate>
+          <StackPanel>
+           <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+           <TextBlock Text="{Binding State}" FontSize="12" Foreground="#52647A" Margin="0,2,0,0"/>
+          </StackPanel>
+         </DataTemplate>
+        </ListBox.ItemTemplate>
+       </ListBox>
+       <WrapPanel Margin="0,6,0,0">
+        <Button Content="+ Добавить" Click="AddBot_Click" Padding="8,6"/>
+        <Button x:Name="RemoveBot" Content="Удалить" Style="{StaticResource Danger}" Click="RemoveBot_Click" Padding="8,6"/>
+       </WrapPanel>
+       <Button x:Name="OpenBotKeys" Content="К подключению ↓" Click="OpenBotKeys_Click" HorizontalAlignment="Left"/>
+       <StackPanel x:Name="ArchivedTokens" Margin="0,12,8,0">
+        <TextBlock Text="Свободные слоты" FontWeight="SemiBold"/>
+        <ComboBox x:Name="SavedSlot" AutomationProperties.Name="Слот сохранённого токена"/>
+        <Button Content="Вернуть в список" Click="RestoreBot_Click" HorizontalAlignment="Left"/>
+       </StackPanel>
+      </StackPanel>
+      <TextBlock x:Name="NoBots" Grid.Column="1" Style="{StaticResource Muted}" Margin="20,4,0,0" Text="Нажмите «+ Добавить», чтобы настроить первого бота."/>
+      <StackPanel Grid.Column="1" Margin="20,0,0,0" x:Name="BotDetails">
+       <TextBlock Text="Название бота" FontWeight="SemiBold"/>
+       <TextBox x:Name="BotName" MaxLength="80" TextChanged="BotSetup_Changed"/>
+       <DockPanel>
+        <Button x:Name="TestBotToken" DockPanel.Dock="Right" Content="Проверить бота" Click="TestBotToken_Click" ToolTip="Запросить имя и ID по сохранённому токену"/>
+        <TextBlock Text="Токен BotFather" VerticalAlignment="Center" FontWeight="SemiBold"/>
+       </DockPanel>
+       <DockPanel>
+        <Button x:Name="RevealBot" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" FontSize="17" Content="&#xE7B3;"
+                ToolTip="Показать введённый или сохранённый токен на 15 секунд" AutomationProperties.Name="Показать или скрыть токен"
+                Click="RevealBot_Click" LostKeyboardFocus="RevealBot_LostFocus" Margin="6,4,0,8" Width="42"/>
+        <Grid>
+         <PasswordBox x:Name="BotToken" MaxLength="256" PasswordChanged="BotPassword_Changed" Margin="0,4,0,8" AutomationProperties.Name="Новый токен"/>
+         <TextBlock x:Name="BotSecretHint" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0" Foreground="#52647A" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+         <TextBlock x:Name="VisibleBotToken" Visibility="Collapsed" Background="#F5F7FB" TextWrapping="Wrap" Padding="8,6" FontFamily="Consolas" Margin="0,4,0,8"/>
+        </Grid>
+       </DockPanel>
+       <WrapPanel>
+        <Button Content="Сохранить токен" Click="SaveBotToken_Click"/>
+        <Button Content="Удалить токен" Style="{StaticResource Danger}" Click="RemoveBotToken_Click"/>
+       </WrapPanel>
+       <TextBlock x:Name="BotTokenNotice" Foreground="#254F81" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"/>
+       <TextBlock Text="Токен хранится в Windows DPAPI. Изменения токена действуют сразу. При смене бота несохранённый ввод очищается." Style="{StaticResource Muted}"/>
+       <Separator Margin="0,10,0,10"/>
+       <TextBlock x:Name="RouteHeading" Text="Агенты бота" Style="{StaticResource Subheading}" Margin="0,0,0,8"/>
+      <TextBlock Text="Собеседник по умолчанию"/><ComboBox x:Name="BotDefaultTarget" DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="BotSetup_Changed"/>
+      <TextBlock Text="Ретранслятор"/><ComboBox x:Name="BotRelay" DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="BotSetup_Changed"/>
+      <TextBlock Text="Обработчик решений"/><ComboBox x:Name="BotDecisionHandler" DisplayMemberPath="Label" SelectedValuePath="Id" SelectionChanged="BotSetup_Changed"/>
+       <Button Content="Заполнить пустые маршруты собеседником" Click="FillRoutes_Click" HorizontalAlignment="Left"/>
+       <TextBlock x:Name="RouteHint" Foreground="#254F81" Margin="0,4,0,0"/>
+       <Separator Margin="0,12"/>
+       <TextBlock x:Name="BotLinkHeading" Text="Подключения и ключи" Style="{StaticResource Subheading}"/>
+       <TextBlock Text="Отметьте ключи для обращения к этому боту. Один ключ можно связать только с одним ботом." Style="{StaticResource Muted}"/>
+       <StackPanel x:Name="BotKeys" Margin="0,6"/>
+       <Expander x:Name="MoreBotKeys" Header="Добавить права другому подключению" Margin="0,2,0,6">
+        <StackPanel x:Name="OtherBotKeys"/>
+       </Expander>
+       <WrapPanel>
+        <Button Content="+ Новое подключение…" Click="NewBotKey_Click"/>
+        <Button Content="Ключи и права →" Tag="KeysTab" Click="GoToPage_Click"/>
+       </WrapPanel>
+      </StackPanel>
+     </Grid>
+    </Border>
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <DockPanel>
+     <Button DockPanel.Dock="Right" Content="Уведомления владельцу" Click="NotifyOwner_Click" x:Name="NotifyOwner"/>
+     <TextBlock x:Name="BotChatHeading" Text="Пользователи и чаты" Style="{StaticResource Subheading}"/>
+    </DockPanel>
+    <TextBlock Text="Для выбора из справочника подключите Telegram User." Style="{StaticResource Muted}"/>
+    <DockPanel Margin="0,12,0,0">
+     <Button DockPanel.Dock="Right" Content="Выбрать…" AutomationProperties.Name="Выбрать владельцев" Click="PickBotPeers_Click" Tag="BotOwners" VerticalAlignment="Center"/>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock FontWeight="SemiBold" Text="Владельцы · могут давать команды и отвечать на вопросы"/>
+      <TextBlock x:Name="BotOwnersSummary" Foreground="#475569" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+    </DockPanel>
+    <DockPanel Margin="0,6,0,0">
+     <Button DockPanel.Dock="Right" Content="Выбрать…" AutomationProperties.Name="Выбрать близких" Click="PickBotPeers_Click" Tag="BotGuests" VerticalAlignment="Center"/>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock FontWeight="SemiBold" Text="Близкие · команды и пересылка отключены"/>
+      <TextBlock x:Name="BotGuestsSummary" Foreground="#475569" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+    </DockPanel>
+    <DockPanel Margin="0,6,0,0">
+     <Button DockPanel.Dock="Right" Content="Выбрать…" AutomationProperties.Name="Выбрать чат уведомлений" Click="PickBotPeers_Click" Tag="BotNotifyChat" VerticalAlignment="Center"/>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock FontWeight="SemiBold" Text="Чат уведомлений · куда бот отправляет сообщения"/>
+      <TextBlock x:Name="BotNotifyChatSummary" Foreground="#475569" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+    </DockPanel>
+    <DockPanel Margin="0,6,0,0">
+     <Button DockPanel.Dock="Right" Content="Выбрать…" AutomationProperties.Name="Выбрать чаты команд" Click="PickBotPeers_Click" Tag="BotCommandChats" VerticalAlignment="Center"/>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock FontWeight="SemiBold" Text="Чаты команд · где бот принимает команды владельцев"/>
+      <TextBlock x:Name="BotCommandChatsSummary" Foreground="#475569" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+    </DockPanel>
+    <Label Content="Имя отправителя для вебхуков" Target="{Binding ElementName=BotWebhookSenderName}" Margin="0,8,0,0"/>
+    <TextBox x:Name="BotWebhookSenderName"/>
+    <TextBlock Text="Общее для всех ботов и владельцев. Если поле пустое, агент получит User (Telegram)." Style="{StaticResource Muted}"/>
+    <Expander x:Name="BotManualIds" Header="Проверить или ввести ID вручную" Margin="0,10">
+     <StackPanel Margin="6">
+      <TextBlock Text="Используйте ID из Bot API. Несколько ID разделяйте пробелом или запятой."/>
+      <Label Content="Владельцы · ownerUserIds"/><TextBox x:Name="BotOwners" TextChanged="BotIds_Changed"/>
+      <Label Content="Близкие · guestUserIds"/><TextBox x:Name="BotGuests" TextChanged="BotIds_Changed"/>
+      <Label Content="Чат уведомлений · notifyChatId"/><TextBox x:Name="BotNotifyChat" TextChanged="BotIds_Changed"/>
+      <Label Content="Чаты команд · commandChatIds"/><TextBox x:Name="BotCommandChats" TextChanged="BotIds_Changed"/>
+     </StackPanel>
+    </Expander>
+    </StackPanel></Border>
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <TextBlock Text="Лимиты и проекты" Style="{StaticResource Subheading}"/>
+    <Label Content="Сообщений в минуту · rateLimitPerMinute"/><TextBox x:Name="BotRate" TextChanged="BotSetup_Changed"/>
+    <Label Content="Хранение истории, дней · historyRetentionDays"/><TextBox x:Name="BotRetention" TextChanged="BotSetup_Changed"/>
+    <Label Content="Срок развилки, часов · decisionTtlHours"/><TextBox x:Name="BotDecisionTtl" TextChanged="BotSetup_Changed"/>
+    <TextBlock Text="Проекты · пути cwdPrefixes разделяйте точкой с запятой." Margin="0,12,0,6"/>
+    <DataGrid x:Name="BotProjects" Height="160" AutoGenerateColumns="False" CanUserAddRows="True" CanUserDeleteRows="True">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="Имя" Binding="{Binding Name}" Width="*"/>
+      <DataGridTextColumn Header="Пути (;)" Binding="{Binding CwdPrefixes}" Width="2*"/>
+     </DataGrid.Columns>
+    </DataGrid>
+    <Button Content="Дополнить из шаблона" Click="BotTemplate_Click" HorizontalAlignment="Left" Margin="0,12,0,4"/>
+    <TextBlock Text="Добавит недостающих агентов и проекты, заполнит пустые маршруты. Слот, чаты, права и лимиты сохранятся." Style="{StaticResource Muted}"/>
+    </StackPanel></Border>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem x:Name="TelegramUserTab" Header="Telegram User" Tag="&#xE77B;" ToolTip="Tg user подключение диалоги чаты круги подписки профиль получатели разрешения контакты">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="24,20,24,12">
+    <TextBlock Text="Telegram User" Style="{StaticResource Heading}" Margin="0,0,0,12"/>
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <WrapPanel>
+     <CheckBox x:Name="TelegramUser" Content="Включить Telegram User" Margin="0,4,16,4" VerticalAlignment="Center"/>
+     <Button x:Name="ConfigureTelegramButton" Content="Настроить подключение" Click="ConfigureTelegram_Click"/>
+     <Button x:Name="TestTelegram" Content="Проверить" Click="TestTelegram_Click"/>
+    </WrapPanel>
+    <TextBlock x:Name="TelegramStatus" Foreground="#254F81" Margin="0,6"/>
+    <TextBlock Text="Личный аккаунт может оставаться подключённым при выключенном модуле. Выберите ниже, каким ключам разрешить чтение и кому доставлять события." Style="{StaticResource Muted}"/>
+    <StackPanel x:Name="TelegramConnectionFields" Visibility="Collapsed" Margin="0,12,0,16">
+     <TextBlock Text="Подключение Telegram" FontSize="20" FontWeight="SemiBold"/>
+     <TextBlock Text="Здесь показаны сохранённые api_id, api_hash и телефон. Данные сеанса и одноразовые коды входа скрыты." Margin="0,6,0,8"/>
+     <Label Content="api_id" Target="{Binding ElementName=TelegramApiId}"/><TextBox x:Name="TelegramApiId" MaxLength="12"/>
+     <Label Content="api_hash" Target="{Binding ElementName=TelegramApiHash}"/><TextBox x:Name="TelegramApiHash" MaxLength="32"/>
+     <Label Content="Телефон" Target="{Binding ElementName=TelegramPhone}"/><TextBox x:Name="TelegramPhone" MaxLength="32"/>
+     <CheckBox x:Name="TelegramRestore" Content="Восстанавливать сеанс при запуске Tray"/>
+     <WrapPanel><Button x:Name="SaveTelegramCredentials" Content="Сохранить подключение" Click="SaveTelegram_Click"/><Button x:Name="LoginTelegram" Content="Подключиться" Click="LoginTelegram_Click"/><Button x:Name="DisconnectTelegram" Content="Отключиться" Click="DisconnectTelegram_Click"/><Button x:Name="CancelTelegram" Content="Отменить вход" Click="CancelTelegram_Click" IsEnabled="False"/><Button x:Name="LogoutTelegram" Content="Завершить локальный сеанс" Click="LogoutTelegram_Click"/></WrapPanel>
+     <TextBlock x:Name="TelegramConnectionNotice" Margin="0,6,0,0"/>
+    </StackPanel>
+    <WrapPanel>
+     <Button Content="Подключения и получатели →" Click="GoToWatch_Click"/>
+     <Button Content="Общее разрешение на запись →" Tag="PoliciesTab" Click="GoToPage_Click"/>
+    </WrapPanel>
+    </StackPanel></Border>
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <Expander x:Name="SenderCircles" Header="Круги отправителей · как агенту использовать сообщения" Margin="0,0,0,10">
+     <StackPanel Margin="8">
+      <TextBlock Text="Круг указывает агенту, как использовать входящее сообщение. Он не открывает чаты, не даёт права отправлять ответы и не превращает сообщения в команды." FontWeight="SemiBold"/>
+      <TextBlock Text="Владелец определяется по подключённому аккаунту. Выберите людей или введите ID через запятую. Один человек может быть только в одном круге." Style="{StaticResource Muted}"/>
+      <Label Content="Ближний круг · можно отдельно разрешить черновики"/>
+      <DockPanel><Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="Выбрать…" Click="PickBotPeers_Click" Tag="WatchClose"/><TextBox x:Name="WatchClose"/></DockPanel>
+      <CheckBox x:Name="WatchCloseDrafts" Content="Разрешить черновик ответа для ближнего круга без отправки"/>
+      <TextBlock Text="Например, агент может подготовить ответ на вопрос близкого. Решение об отправке остаётся за вами. Без этой отметки действует правило среднего круга." Style="{StaticResource Muted}"/>
+      <Label Content="Средний круг · сведения по вашему поручению"/>
+      <DockPanel><Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="Выбрать…" Click="PickBotPeers_Click" Tag="WatchMiddle"/><TextBox x:Name="WatchMiddle"/></DockPanel>
+      <TextBlock Text="Дальний круг включает остальных, а также неизвестных отправителей и пересланные сообщения. Для среднего и дальнего кругов правило одинаковое."/>
+      <TextBlock Text="Чтобы агент мог учесть новые ответы, в «Подписки Telegram» нажмите «Моё поручение» у нужного чата Grok. Например, так можно учесть ответ о времени встречи. Смена срока подписки сбрасывает разрешение." Style="{StaticResource Muted}"/>
+     </StackPanel>
+    </Expander>
+    <Expander x:Name="AllWatches" Header="Подписки Telegram" Margin="0,0,0,10">
+     <StackPanel>
+      <TextBlock Text="Активные и приостановленные подписки из всех папок. Остановка действует сразу."/>
+      <ItemsControl x:Name="WatchList" ItemTemplate="{StaticResource WatchDetail}"/>
+     </StackPanel>
+    </Expander>
+    <TextBlock x:Name="WatchNotice" Foreground="IndianRed"/>
+    </StackPanel></Border>
+    <Border Style="{StaticResource Card}">
+     <StackPanel>
+      <TextBlock x:Name="WatchHeading" Text="Подключения и получатели подписок" Style="{StaticResource Subheading}"/>
+      <TextBlock Text="Выберите ключ слева и настройте его справа. Для второго получателя используйте другой ключ." Style="{StaticResource Muted}"/>
+      <TextBlock Text="У одного клиента может быть несколько ключей. Их отличают имя и последние символы ID ключа."/>
+      <Grid Margin="0,14,0,0">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="2*" MinWidth="174"/><ColumnDefinition Width="3*" MinWidth="294"/></Grid.ColumnDefinitions>
+       <StackPanel>
+        <TextBlock Text="Ключи клиентов" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <ListBox x:Name="WatchClient" SelectionChanged="WatchClient_Changed" SelectionMode="Single" Height="320"
+                 BorderThickness="0" Background="#F5F7FB" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 AutomationProperties.Name="Подключения Telegram User">
+        <ListBox.ItemContainerStyle>
+         <Style TargetType="ListBoxItem">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+          <Setter Property="Template">
+           <Setter.Value>
+            <ControlTemplate TargetType="ListBoxItem">
+             <Border x:Name="Row" CornerRadius="6" Margin="3,2" Padding="12,8" Background="Transparent">
+              <ContentPresenter/>
+             </Border>
+             <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#EBF0F8"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#DDEBFF"/><Setter Property="Foreground" Value="#114982"/></Trigger>
+             </ControlTemplate.Triggers>
+            </ControlTemplate>
+           </Setter.Value>
+          </Setter>
+         </Style>
+        </ListBox.ItemContainerStyle>
+         <ListBox.ItemTemplate>
+          <DataTemplate>
+           <StackPanel>
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" ToolTip="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding Reference}" ToolTip="{Binding Reference}" Foreground="#52647A" FontSize="12" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding BindingLabel}" Foreground="#254F81" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding BindingLabel}"/>
+            <TextBlock Text="{Binding State}" FontSize="12" Foreground="#52647A"/>
+           </StackPanel>
+          </DataTemplate>
+         </ListBox.ItemTemplate>
+        </ListBox>
+        <Button Content="+ Новый ключ…" Click="PrepareProfile_Click" HorizontalAlignment="Left" Padding="8,6"/>
+        <Button Content="Ключи и права →" Tag="KeysTab" Click="GoToPage_Click" HorizontalAlignment="Left"/>
+        <TextBlock Text="Новый ключ получает только право чтения Telegram User. Другие разрешения выдаются отдельно." Style="{StaticResource Muted}"/>
+       </StackPanel>
+       <TextBlock x:Name="WatchEmpty" Grid.Column="1" Style="{StaticResource Muted}" Margin="18,0,0,0" Text="Создайте подключение, чтобы предоставить ключу доступ к Telegram User."/>
+       <StackPanel x:Name="WatchEditor" Grid.Column="1" Margin="18,0,0,0">
+        <TextBlock x:Name="WatchTitle" FontWeight="SemiBold"/>
+        <TextBlock x:Name="WatchKeyHint" Style="{StaticResource Muted}"/>
+        <CheckBox x:Name="WatchRead" Content="Чтение Telegram User" Click="WatchRead_Click"/>
+        <TextBlock Text="Для сообщений и подписок отметьте также Read у нужных чатов в «Доступ к диалогам»." Style="{StaticResource Muted}"/>
+        <CheckBox x:Name="WatchCatalog" Content="Показывать каталог диалогов Telegram" Click="WatchCatalog_Click"/>
+        <TextBlock Text="В каталоге видны названия, ID, типы и папки диалогов, включая архив. Тексты в него не входят." Style="{StaticResource Muted}"/>
+        <Separator Margin="0,10"/>
+        <TextBlock Text="Получатель подписок" FontWeight="SemiBold"/>
+        <TextBlock x:Name="WatchCurrent" Margin="0,4,0,4" Foreground="#254F81" AutomationProperties.LiveSetting="Polite"/>
+        <TextBlock Text="«Привязать» выбирает агента Grok для подписок этого ключа. События из чатов личного аккаунта поступают на его вебхук." Style="{StaticResource Muted}"/>
+        <StackPanel x:Name="WatchAgents" Margin="0,2,0,4"/>
+        <Button Content="Настроить вебхуки →" Tag="AgentsTab" Click="GoToPage_Click" HorizontalAlignment="Left"/>
+        <TextBlock Text="Название привязки" Margin="0,6,0,0"/>
+        <TextBox x:Name="WatchLabel" MaxLength="80" TextChanged="WatchLabel_Changed"/>
+        <CheckBox x:Name="WatchIncludeText" Content="Передавать Grok текст и отправителя" Click="WatchIncludeText_Click"/>
+        <TextBlock Text="По умолчанию передаются только сведения о событии. При смене получателя передачу текста нужно разрешить заново." Style="{StaticResource Muted}"/>
+        <WrapPanel>
+         <Button x:Name="WatchUnlink" Content="Удалить привязку" Click="RemoveWatchReceiver_Click"/>
+         <Button x:Name="WatchReset" Content="Сбросить правки" Click="ResetWatch_Click"/>
+        </WrapPanel>
+        <TextBlock x:Name="WatchReceiverHint" Margin="0,6" Foreground="#254F81" AutomationProperties.LiveSetting="Polite"/>
+      <Expander Header="Локальный адаптер HTTPS · только метаданные">
+       <StackPanel Margin="8">
+        <TextBlock Text="ID агента локального адаптера"/><TextBox x:Name="WatchLocalId" MaxLength="64"/>
+        <TextBlock Text="Свободный порт, отличный от порта McpHost"/><TextBox x:Name="WatchPort" MaxLength="5"/>
+        <Button Content="Использовать встроенный адаптер" Click="UseBuiltInAdapter_Click" HorizontalAlignment="Left"/>
+        <TextBlock Text="Для внешнего адаптера укажите отпечаток сертификата SHA-256 (64 цифры hex)"/><TextBox x:Name="WatchPin" MaxLength="96"/>
+        <TextBlock Text="Отдельный секрет доставки (32–256 символов, Windows DPAPI)"/><PasswordBox x:Name="WatchSecret" MaxLength="256"/>
+        <Button Content="Использовать внешний адаптер" Click="UseExternalAdapter_Click" HorizontalAlignment="Left"/>
+       </StackPanel>
+      </Expander>
+       </StackPanel>
+      </Grid>
+      <StackPanel x:Name="InactiveReceivers"/>
+      <TextBlock Text="Сохраните изменения общей кнопкой. Удаление привязки, смена получателя или способа доставки остановит старые подписки этого ключа. Для новой подписки нужен вызов telegram_user_watch_chat." Style="{StaticResource Muted}"/>
+     </StackPanel>
+    </Border>
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <TextBlock Text="Доступ к диалогам" FontSize="20" FontWeight="SemiBold"/>
+    <TextBlock Text="Read разрешает чтение и отметку прочитанного. Write разрешает отправку при наличии общего разрешения и прав профиля. Выберите строку для просмотра подписок." Margin="0,6,0,8"/>
+    <Button Content="Обновить папки и диалоги" Click="RefreshTelegramPeers_Click" HorizontalAlignment="Left"/>
+    <TextBlock x:Name="TelegramPeerNotice" Margin="0,6,0,12"/>
+    <TabControl x:Name="TelegramFolders" SelectionChanged="TelegramFolder_Selected" Height="690"/>
+    <TextBlock Text="Выберите диалоги и сохраните настройки. Пустые списки запрещают доступ." Margin="0,12,0,0"/>
+    </StackPanel></Border>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem x:Name="KeysTab" Header="Ключи и права" Tag="&#xE8D7;" ToolTip="Keys scopes profiles client оператор профили подключения переименовать удалить">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="24,20,24,12">
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <TextBlock Text="Ключи приложений и клиентов" FontSize="20" FontWeight="SemiBold"/>
+    <TextBlock Text="Выберите подключение. Если ID клиента совпадает, различайте записи по последним символам ID ключа. Изменения применятся после сохранения настроек." Style="{StaticResource Muted}"/>
+    <DataGrid x:Name="ApplicationKeys" MaxHeight="300" MinHeight="110" RowHeight="NaN" MinRowHeight="40" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" SelectionChanged="ApplicationKeys_Changed" MouseDoubleClick="Key_DoubleClick">
+     <DataGrid.Columns>
+      <DataGridTemplateColumn Header="Подключение" SortMemberPath="Key.Name" Width="1.55*" MinWidth="148">
+       <DataGridTemplateColumn.CellTemplate>
+        <DataTemplate>
+         <StackPanel Margin="5,5" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Key.Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+          <TextBlock Text="{Binding Reference}" Foreground="#506783" FontSize="12" TextWrapping="Wrap"/>
+         </StackPanel>
+        </DataTemplate>
+       </DataGridTemplateColumn.CellTemplate>
+      </DataGridTemplateColumn>
+      <DataGridTextColumn ElementStyle="{StaticResource ColumnText}" Header="Роль" Binding="{Binding Role}" Width="105" MinWidth="105"/>
+      <DataGridTextColumn ElementStyle="{StaticResource ColumnText}" Header="Права" Binding="{Binding Scopes}" Width="1.5*" MinWidth="144"/>
+      <DataGridTextColumn ElementStyle="{StaticResource ColumnText}" Header="Состояние" Binding="{Binding Status}" Width="1.1*" MinWidth="107"/>
+     </DataGrid.Columns>
+    </DataGrid>
+    <WrapPanel Margin="0,8,0,0">
+     <Button Content="+ Клиент…" Click="AddClient_Click" Style="{StaticResource Primary}"/>
+     <Button Content="+ Ключ приложения…" Click="AddShared_Click"/>
+    </WrapPanel>
+    <WrapPanel>
+     <Button x:Name="RenameConnection" Content="Переименовать…" IsEnabled="False" Click="RenameConnection_Click"/>
+     <Button x:Name="DeleteConnection" Content="Удалить…" IsEnabled="False" Click="DeleteConnection_Click" Style="{StaticResource Danger}" ToolTip="Закрыть доступ и убрать выбранную запись из списка"/>
+     <Button Content="Изменить права…" Click="Scopes_Click"/>
+     <Button Content="Заменить…" Click="Rotate_Click"/>
+     <Button Content="Отозвать…" Click="Revoke_Click" Style="{StaticResource Danger}" ToolTip="Закрыть доступ и оставить запись в списке"/>
+    </WrapPanel>
+    <Separator Margin="0,16,0,16"/><TextBlock Text="Ключи локальных операторов" FontSize="20" FontWeight="SemiBold"/>
+    <TextBlock Text="Только для администрирования с правом host:admin. Клиентам MCP нужен отдельный ключ." Margin="0,8,0,12"/>
+    <DataGrid x:Name="OperatorKeys" Height="100" AutoGenerateColumns="False" MinColumnWidth="90" IsReadOnly="True" SelectionMode="Single" SelectionChanged="Operator_Selected">
+     <DataGrid.Columns><DataGridTextColumn Header="Роль" Binding="{Binding Role}" Width="*"/><DataGridTextColumn Header="Секрет" Binding="{Binding MaskedSecret}" Width="120"/><DataGridTextColumn Header="Статус" Binding="{Binding State}" Width="120"/></DataGrid.Columns>
+    </DataGrid>
+    <WrapPanel><Button Content="Создать ключ оператора" Click="AddOperator_Click"/><Button Content="Отозвать ключ оператора" Click="RevokeOperator_Click"/><Button Content="Заменить ключ оператора" Click="RotateOperator_Click"/></WrapPanel>
+    <TextBlock Text="Ключи применяются после сохранения. Отзыв или замена ключа завершит его сеансы после применения настроек." Margin="0,12,0,0"/>
+    </StackPanel></Border>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem x:Name="PoliciesTab" Header="Модули и запись" Tag="&#xE713;" ToolTip="Policies WriteEnabled Office Excel Word Outlook origins доступ">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="24,20,24,12">
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <TextBlock Text="Разрешение на запись" Style="{StaticResource Subheading}"/>
+    <CheckBox x:Name="TelegramWriteEnabled" Checked="BotSetup_Changed" Unchecked="BotSetup_Changed" Content="Разрешить запись в Telegram User, Telegram Bot, Excel и Word"/>
+    <TextBlock Text="Проверьте права профилей перед включением. Для отправки в Telegram User нужны telegram_user:write и разрешение Write у диалога. Включение бота и его токен находятся в разделе Telegram Bot." Style="{StaticResource Muted}"/>
+    </StackPanel></Border>
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <TextBlock Text="Источники и модули" FontSize="20" FontWeight="SemiBold"/>
+    <Label Content="Разрешённые источники · по одному точному origin HTTP(S) в строке. Пустой список запрещает запросы из браузера" Target="{Binding ElementName=Origins}"/>
+    <TextBox x:Name="Origins" AcceptsReturn="True" Height="110" VerticalScrollBarVisibility="Auto"/>
+    <CheckBox x:Name="Demo" Content="Демонстрационный инструмент чтения"/>
+    <TextBlock Text="При включении появится клиент local-demo с правом demo:read, если его нет у действующих клиентов. MCP Runner выбирает такой профиль по умолчанию." TextWrapping="Wrap" Margin="20,4,0,10"/>
+    <CheckBox x:Name="Office" Content="Чтение в классическом Outlook" Margin="0,12,0,0"/>
+    <TextBlock Text="Запустите Outlook в этом сеансе Windows. При включении появится клиент local-outlook, если ни у кого нет права outlook:read." TextWrapping="Wrap" Margin="20,4,0,10"/>
+    <CheckBox x:Name="Excel" Content="Инструменты классического Excel" Margin="0,12,0,0"/>
+    <TextBlock Text="Запустите Excel в этом сеансе Windows. При включении появится клиент local-excel, если ни у кого нет права excel:read. Для редактирования нужны excel:write и общее разрешение на запись." TextWrapping="Wrap" Margin="20,4,0,10"/>
+    <CheckBox x:Name="Word" Content="Инструменты классического Word" Margin="0,12,0,0"/>
+    <TextBlock Text="Запустите Word в этом сеансе Windows. При включении появится клиент local-word, если ни у кого нет права word:read." TextWrapping="Wrap" Margin="20,4,0,10"/>
+    <TextBlock Text="Этот модуль пока недоступен и останется выключенным." Margin="0,16,0,8"/>
+    <CheckBox Content="Playwright" IsEnabled="False"/>
+    </StackPanel></Border>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem x:Name="ElementUserTab" Header="Element" Tag="&#xE8F2;" ToolTip="Matrix SSO rooms">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="24,20,24,12">
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <TextBlock Text="Корпоративная учётная запись Element" FontSize="20" FontWeight="SemiBold"/>
+    <CheckBox x:Name="ElementUserEnabled" Content="Чтение комнат Element через MCP" Margin="0,10,0,6"/>
+    <TextBlock Text="Аккаунт Matrix подключается локально. Для доступа через MCP выберите комнату и выдайте право element_user:read." TextWrapping="Wrap" Margin="0,0,0,10"/>
+    <Label Content="Домашний сервер Matrix · HTTPS" Target="{Binding ElementName=ElementHomeserver}"/>
+    <TextBox x:Name="ElementHomeserver" MaxLength="512"/>
+    <WrapPanel Margin="0,10,0,6">
+     <Button Content="Войти через корпоративный SSO" Click="ElementSso_Click"/>
+     <Button Content="Обновить комнаты" Click="ElementRefresh_Click"/>
+     <Button Content="Выйти и удалить локальный сеанс" Click="ElementLogout_Click"/>
+    </WrapPanel>
+    <TextBlock Text="Если правила организации разрешают, укажите действующий токен Matrix. Windows DPAPI защищает его отдельно от настроек MCP." TextWrapping="Wrap" Margin="0,12,0,4"/>
+    <PasswordBox x:Name="ElementAccessToken" MaxLength="8192"/>
+    <Button Content="Войти по токену" Click="ElementToken_Click" HorizontalAlignment="Left" Margin="0,6,0,6"/>
+    <TextBlock x:Name="ElementStatus" TextWrapping="Wrap" Margin="0,8,0,12"/>
+    <Separator Margin="0,4,0,12"/>
+    <TextBlock Text="Выбранные комнаты" FontSize="20" FontWeight="SemiBold"/>
+    <TextBlock Text="Разрешите Read для чтения через MCP. Флаг Write сохраняется на будущее. Отправка сообщений в Matrix пока недоступна." TextWrapping="Wrap" Margin="0,6,0,8"/>
+    <DataGrid x:Name="ElementRooms" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" Height="440" MinColumnWidth="65">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="Комната" Binding="{Binding Name}" Width="*" IsReadOnly="True"/>
+      <DataGridTextColumn Header="ID комнаты" Binding="{Binding RoomId}" Width="2*" IsReadOnly="True"/>
+      <DataGridCheckBoxColumn Header="Шифр." Binding="{Binding Encrypted}" Width="85" IsReadOnly="True"/>
+      <DataGridCheckBoxColumn Header="Read" Binding="{Binding IsRead, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="65"/>
+      <DataGridCheckBoxColumn Header="Write" Binding="{Binding IsWrite, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="65"/>
+     </DataGrid.Columns>
+    </DataGrid>
+    <TextBlock Text="Если комнаты нет в списке, введите ID комнаты, к которой аккаунт уже присоединился." Margin="0,10,0,3"/>
+    <WrapPanel><TextBox x:Name="ElementManualRoom" Width="390" MaxLength="255"/><Button Content="Добавить комнату" Click="ElementAddRoom_Click"/></WrapPanel>
+    <TextBlock Text="Сохраните настройки для применения разрешений. Пустой список Read закрывает доступ к содержимому всех комнат." Margin="0,12,0,0" TextWrapping="Wrap"/>
+    </StackPanel></Border>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem x:Name="EndpointTab" Header="Сервер" Tag="&#xE968;" ToolTip="Endpoint порт port адрес loopback">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="24,20,24,12">
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <TextBlock Text="Локальный сервер" FontSize="20" FontWeight="SemiBold"/>
+    <TextBlock Text="Сервер доступен только на этом компьютере. Адрес и путь фиксированы." Margin="0,8,0,16"/>
+    <Label Content="Адрес" Target="{Binding ElementName=Bind}"/><TextBox x:Name="Bind" Text="127.0.0.1" IsReadOnly="True"/>
+    <Label Content="Порт · 1–65535" Target="{Binding ElementName=Port}"/><TextBox x:Name="Port" MaxLength="5"/>
+    <Label Content="Путь MCP" Target="{Binding ElementName=McpPath}"/><TextBox x:Name="McpPath" Text="/mcp" IsReadOnly="True"/>
+    <TextBlock Text="После смены порта перезапустите хост. Для применения прав и ключей без перезапуска нужен локальный ключ оператора. Из этого окна хост не запускается."/>
+    <TextBlock x:Name="ListenerNotice" Margin="0,16,0,0" FontWeight="SemiBold"/>
+    </StackPanel></Border>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem x:Name="StorageTab" Header="Хранилище" Tag="&#xEDA2;" ToolTip="Storage папки диск">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="24,20,24,12">
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <TextBlock Text="Хранилище инструментов" FontSize="20" FontWeight="SemiBold"/>
+    <TextBlock Text="У каждого инструмента есть отдельные папки для постоянных и временных файлов. Пустой путь означает каталог по умолчанию рядом с настройками." Margin="0,8,0,12"/>
+    <Label Content="Корневая папка · абсолютный путь" Target="{Binding ElementName=StoragePath}"/>
+    <TextBox x:Name="StoragePath" MaxLength="1024"/>
+    <TextBlock x:Name="StorageResolved" Margin="0,0,0,10" Foreground="#475569"/>
+    <Button Content="Обновить размеры" Click="RefreshStorage_Click" HorizontalAlignment="Left"/>
+    <TextBlock x:Name="StorageNotice" Margin="0,6,0,10" Foreground="#475569"/>
+    <DataGrid x:Name="StorageUsage" Height="350" AutoGenerateColumns="False" IsReadOnly="True" MinColumnWidth="100">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="Инструмент" Binding="{Binding Tool}" Width="2*"/>
+      <DataGridTextColumn Header="Папка" Binding="{Binding Folder}" Width="2*"/>
+      <DataGridTextColumn Header="Постоянные, байт" Binding="{Binding PermanentBytes, StringFormat=N0}" Width="*"/>
+      <DataGridTextColumn Header="Временные, байт" Binding="{Binding TemporaryBytes, StringFormat=N0}" Width="*"/>
+     </DataGrid.Columns>
+    </DataGrid>
+    </StackPanel></Border>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem x:Name="LimitsTab" Header="Ограничения" Tag="&#xE9D9;" ToolTip="Limits время очередь размер">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="24,20,24,12">
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <TextBlock Text="Ограничения выполнения" FontSize="20" FontWeight="SemiBold"/>
+    <Label Content="Время выполнения в секундах · 1–3600" Target="{Binding ElementName=Deadline}"/><TextBox x:Name="Deadline" MaxLength="4"/>
+    <Label Content="Параллельные вызовы · 1–128" Target="{Binding ElementName=Parallelism}"/><TextBox x:Name="Parallelism" MaxLength="3"/>
+    <Label Content="Размер очереди · 1–10000" Target="{Binding ElementName=Queue}"/><TextBox x:Name="Queue" MaxLength="5"/>
+    <Label Content="Размер страницы по умолчанию · от 1 до максимума" Target="{Binding ElementName=PageSize}"/><TextBox x:Name="PageSize" MaxLength="3"/>
+    <Label Content="Максимальный размер страницы · 1–100" Target="{Binding ElementName=MaxPage}"/><TextBox x:Name="MaxPage" MaxLength="3"/>
+    <Label Content="Размер сообщения в байтах · 256–1048576" Target="{Binding ElementName=MaxMessage}"/><TextBox x:Name="MaxMessage" MaxLength="7"/>
+    </StackPanel></Border>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem x:Name="ProtectionTab" Header="Защита" Tag="&#xE72E;" ToolTip="Protection DPAPI шифрование">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="24,20,24,12">
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <TextBlock Text="Защита настроек" FontSize="20" FontWeight="SemiBold"/>
+    <CheckBox x:Name="Dpapi" Content="Шифровать ключи для текущего пользователя Windows через DPAPI" Margin="0,18,0,12"/>
+    <TextBlock Text="Настройки хранятся в локальном каталоге пользователя Windows с ограниченными правами доступа. DPAPI привязывает ключи к профилю Windows. Если профиль не сможет расшифровать ключи, их придётся настроить заново."/>
+    <TextBlock Text="Аудит" FontSize="20" FontWeight="SemiBold" Margin="0,28,0,12"/>
+    <TextBlock Text="Настройки аудита пока недоступны. В диагностике используются готовые сообщения без ключей и данных сеансов."/>
+    </StackPanel></Border>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem x:Name="SessionsTab" Header="Сеансы" Tag="&#xE823;" ToolTip="Sessions MCP подключения">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="24,20,24,12">
+    <Border Style="{StaticResource Card}"><StackPanel>
+    <TextBlock Text="Сеансы MCP" FontSize="20" FontWeight="SemiBold"/>
+    <TextBlock Text="Здесь видны только сведения о подключениях. Идентификаторы транспорта и данные сеанса скрыты. Для обновления нужен работающий локальный хост и ключ оператора." Margin="0,8,0,12"/>
+    <Button Content="Обновить сеансы" Click="Refresh_Click" HorizontalAlignment="Left"/>
+    <TextBlock x:Name="SessionNotice" Margin="0,6,0,12"/>
+    <DataGrid x:Name="Sessions" Height="180" AutoGenerateColumns="False" MinColumnWidth="90" IsReadOnly="True">
+     <DataGrid.Columns><DataGridTextColumn Header="Клиент" Binding="{Binding ClientId}" Width="*"/><DataGridTextColumn Header="Статус" Binding="{Binding State}" Width="100"/><DataGridTextColumn Header="Подключение (UTC)" Binding="{Binding ConnectedAt, StringFormat=yyyy-MM-dd HH:mm:ss}" Width="190"/></DataGrid.Columns>
+    </DataGrid>
+    </StackPanel></Border>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+  </TabControl>
+  <Border x:Name="NoSections" Visibility="Collapsed" Background="#F5F7FB">
+   <TextBlock Text="Разделы не найдены. Попробуйте другое название." HorizontalAlignment="Center" VerticalAlignment="Center"/>
+  </Border>
+  </Grid>
+ </DockPanel>
+</Window>

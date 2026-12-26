@@ -1,0 +1,36 @@
+{
+  "source_task_file": "task-2026-10-10-14-58-29.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000260",
+  "created_at": "2026-10-10T12:53:55Z",
+  "tasks": [
+    {
+      "id": "T-PTUB-4388-LGL",
+      "status": "done",
+      "summary": "The tray uses a dedicated McpHost icon instead of the Windows application placeholder.",
+      "details": "Added a blue and white multi-size ICO with a reproducible generator. The ICO is embedded as the executable icon, copied to build and publish output, loaded by NotifyIcon and disposed on exit.",
+      "verification": "Generated the ICO, opened its rendered preview, and confirmed the icon file exists in the isolated build output. McpHost.Tray built with 0 warnings and 0 errors. git diff --check on affected source files succeeded. No manual desktop tray inspection was performed.",
+      "files": ["McpHost.Tray/Assets/McpHost.ico", "McpHost.Tray/McpHost.Tray.csproj", "McpHost.Tray/App.xaml.cs", "scripts/generate-tray-icon.ps1"],
+      "spec_impact": "update",
+      "spec_reason": "UI.2 describes tray behavior but does not specify its icon; the requested dedicated icon should be recorded."
+    },
+    {
+      "id": "T-FGOZ-4342-MXH",
+      "status": "done",
+      "summary": "All custom Telegram folders now populate from contacts and reuse one candidate list.",
+      "details": "The folder loader now includes contacts without existing dialogs, resolves explicitly included users, and applies the Telegram folder filters. Dynamic folders share a five-minute candidate cache, while folders containing only explicitly selected peers avoid the full dialog scan. This prevents repeated full requests and the FloodWait that left later tabs empty.",
+      "verification": "McpHost.Tray built with 0 warnings and 0 errors. The rebuilt test suite excluding the previously failing Windows ACL test passed: 260 passed, 2 skipped. A temporary live probe using the saved local session connected successfully and loaded all seven custom folders with nonzero peer counts (27, 32, 17, 1144, 11, 7, 16), without FloodWait on the final run; the probe source was removed afterward. git diff --check on affected source files succeeded. The WPF window itself was not manually inspected.",
+      "files": ["McpHost.Core/Telegram/TelegramConnection.cs", "McpHost.Core/Telegram/TelegramDialogs.cs", "Tests/McpHost.Tests/TelegramFolderTests.cs"],
+      "spec_impact": "none",
+      "spec_reason": "This corrects loading and reuse of data for the already requested Telegram folder tabs; the requirement remains unchanged."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000145",
+      "base_hash": "0D942DFB0E632E7CB1A878F900F2B57119D01516C6D2249FE0A32081247A126F",
+      "proposal": "The tray and executable use a dedicated McpHost icon instead of a generic system application icon. The icon is available at common Windows icon sizes and is included in unpackaged build and publish output."
+    }
+  ]
+}

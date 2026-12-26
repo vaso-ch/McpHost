@@ -1,0 +1,26 @@
+{
+  "source_task_file": "task-2026-10-11-21-32-56.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000209",
+  "created_at": "2026-10-11T18:38:08+00:00",
+  "tasks": [
+    {
+      "id": "T-JJYJ-7951-WFY",
+      "status": "done",
+      "summary": "Tray и запускаемый из него MCP-host используют одно подключение Telegram, независимое от состояния host и флага модуля.",
+      "details": "Ранее tray запускал отдельный процесс host с другим TelegramSessionManager и передавал ему защищённую сессию через suspend/resume. Теперь tray запускает MCP listener внутри своего процесса и передаёт ему собственный TelegramSessionManager. TelegramUserModule в этом режиме не подключает и не отключает сессию при старте/остановке модуля. Убрана передача lease при открытии Settings и MCP Runner, старте и остановке host. В настройках Connect / login подключает общий сеанс, Disconnect отключает без удаления сохранённой сессии, Logout locally удаляет её. Подключение доступно и при остановленном host либо выключенном Telegram user MCP. Самостоятельно запущенный McpHost.exe остаётся отдельным процессом и подчиняется эксклюзивному lease хранилища; одновременное второе подключение через него не создаётся.",
+      "verification": "Сборка McpHost.Tray прошла: 0 ошибок и 0 предупреждений. Три новых теста прошли: общий экземпляр переживает остановку модуля, host запускается с PID tray, host видит подключённую Telegram-сессию и её не отключает при остановке. Выборка TelegramTests/HostControlTests без ранее известного ACL-теста: 86 passed, 1 skipped, 0 failed. Запуск полной выборки показал 1 сбой в существующем Windows ACL-тесте Files_and_directory_are_owned_by_current_user_with_no_inherited_access и 1 skipped DPAPI-тест. Publish собрал host, tray и shim, но скрипт завершился при копировании отсутствующего docs/README.md; готовый архив не получен. Интерактивная проверка WPF и реальное подключение к Telegram не выполнялись.",
+      "files": ["McpHost.Core/Modules/TelegramUserModule.cs", "McpHost/InProcessHostRunner.cs", "McpHost.Tray/McpHost.Tray.csproj", "McpHost.Tray/App.xaml.cs", "McpHost.Tray/SettingsWindow.xaml", "McpHost.Tray/SettingsWindow.xaml.cs", "Tests/McpHost.Tests/HostControlTests.cs", "Tests/McpHost.Tests/TelegramTests.cs"],
+      "spec_impact": "update",
+      "spec_reason": "Текущий UI.4 описывает два владельца lease и отсутствие бесшовного handoff. Для host, запущенного из tray, теперь действует один процесс и один TelegramSessionManager; текст требования нужно привести к этому поведению."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000284",
+      "base_hash": "550F723BA3C256EAEF07007D02834440001BF32852334A7B59CD224FE70F43E1",
+      "proposal": "При запуске MCP-host из tray listener и окно настроек работают в одном процессе и используют один TelegramSessionManager и один защищённый session store. Включение, выключение и перезапуск MCP-host либо Telegram user MCP не подключает и не отключает Telegram-сессию. В настройках оператор может подключить её независимо от host, отключить с сохранением сессии или выполнить Logout locally с удалением сессии. Эксклюзивный lease защищает хранилище от второго процесса, включая отдельно запущенный McpHost.exe; передача сессии между tray и управляемым им host не требуется. OTP и 2FA не сохраняются и не передаются в MCP."
+    }
+  ]
+}

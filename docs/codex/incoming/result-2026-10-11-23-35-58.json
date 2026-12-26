@@ -1,0 +1,42 @@
+{
+  "source_task_file": "task-2026-10-11-23-35-58.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000243",
+  "created_at": "2026-10-11T20:40:39+00:00",
+  "tasks": [
+    {
+      "id": "T-JWLX-4665-WCV",
+      "status": "done",
+      "summary": "Главное окно стало компактнее: кнопки собраны в две строки, повторный заголовок McpHost удалён.",
+      "details": "Состояние host теперь находится сверху. Start, Stop и Restart занимают первую строку общей панели; MCP Runner, MCP log, Connections и Settings — вторую. Действие Exit, сведения о модулях и сообщения сохранены. Внешний вид на рабочем столе оператора ещё не проверялся.",
+      "verification": "Сборка McpHost.Tray с отдельным OutputPath прошла без ошибок и предупреждений; git diff --check для изменённых файлов прошёл. Интерактивная проверка WPF окна не выполнялась.",
+      "files": ["McpHost.Tray/MainWindow.xaml"],
+      "spec_impact": "update",
+      "spec_reason": "UI.2 перечисляет действия главного окна, но не фиксирует компактную группировку и отсутствие повторного заголовка."
+    },
+    {
+      "id": "T-MKSK-5377-MEL",
+      "status": "done",
+      "summary": "Устранено намеренное McpProtocolException при неверном tools/call.",
+      "details": "Исключение было first-chance в обработчике McpGateway: приложение не падало, потому что SDK превращал его в JSON-RPC error. Теперь ошибка проверки аргументов или неизвестного инструмента возвращается как CallToolResult с isError=true, безопасным structuredContent.protocol_error.code и correlation_id. Runner распознаёт такой результат как ошибку; после него соединение и host продолжают работать. Внешний формат ответа изменился с JSON-RPC error на tools/call result.",
+      "verification": "Прошли GatewayTests.Oversized_malformed_and_invalid_params_do_not_break_host и McpRunnerTests.Real_gateway_demo_list_call_policy_errors_and_revocation: проверены код -32602, содержимое ошибки, неизвестный инструмент и последующие запросы. Сборка McpHost.Tray прошла без ошибок и предупреждений; git diff --check для изменённых файлов прошёл. Поведение Visual Studio в интерактивной отладке не проверялось.",
+      "files": ["McpHost/McpGateway.cs", "Tests/McpHost.Tests/GatewayTests.cs", "Tests/McpHost.Tests/McpRunnerTests.cs"],
+      "spec_impact": "update",
+      "spec_reason": "Изменён наблюдаемый формат ответа tools/call на ошибки проверки; UI.6 следует дополнить соответствующей headless-проверкой, сохранив отдельную интерактивную приёмку UI."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000145",
+      "base_hash": "0D942DFB0E632E7CB1A878F900F2B57119D01516C6D2249FE0A32081247A126F",
+      "proposal": "В главном окне не повторять заголовок McpHost внутри содержимого. Показывать состояние host сверху; Start, Stop и Restart группировать в первой компактной строке, переходы MCP Runner, MCP log, Connections и Settings — во второй. Сохранить сведения о статусе, модулях и отдельное действие Exit."
+    },
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000270",
+      "base_hash": "BBFC9A4E6D3C1DBF7E01AB8CFC7137F3BA2D5BFBD853347250403DFD45D5E9FD",
+      "proposal": "В headless-проверке tools/call при неверных аргументах или неизвестном инструменте ожидать CallToolResult с isError=true, безопасным structuredContent.protocol_error.code=-32602 и correlation_id без намеренного исключения в обработчике. Проверять, что после ошибки последующие запросы и Runner работают. Требование интерактивной приёмки UI сохраняется."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="McpHost/McpHost.csproj" />
+  <Project Path="McpHost.Core/McpHost.Core.csproj" />
+  <Project Path="McpHost.Contracts/McpHost.Contracts.csproj" />
+  <Project Path="McpHost.Tray/McpHost.Tray.csproj" />
+  <Project Path="McpHost.StdioShim/McpHost.StdioShim.csproj" />
+  <Project Path="McpHost.Notify/McpHost.Notify.csproj" />
+  <Project Path="Tests/McpHost.Tests/McpHost.Tests.csproj" />
+</Solution>

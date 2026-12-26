@@ -1,0 +1,36 @@
+{
+  "source_task_file": "task-2026-10-10-14-16-49.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000194",
+  "created_at": "2026-10-10T11:18:15Z",
+  "tasks": [
+    {
+      "id": "T-MOWE-8713-IGM",
+      "status": "done",
+      "summary": "Telegram user settings are on the Tg user page.",
+      "details": "Verified the enable checkbox, connection status, configuration and test controls in the first row, plus visible saved api_id, api_hash and phone, restore preference, login/reconnect, cancel and local logout on the same page. OTP and 2FA remain in a masked temporary prompt. The tray Tg user action opens this page. The status now explicitly explains that a connected tray holds the session lease and prevents host restore.",
+      "verification": "Inspected the task and current UI/session code. dotnet build McpHost.Tray/McpHost.Tray.csproj --no-restore succeeded with 0 warnings and 0 errors. git diff --check on the affected source files succeeded. No manual UI or live Telegram verification was performed.",
+      "files": ["McpHost.Tray/SettingsWindow.xaml", "McpHost.Tray/SettingsWindow.xaml.cs", "McpHost.Tray/App.xaml.cs"],
+      "spec_impact": "update",
+      "spec_reason": "The requested visible api_id, api_hash and phone fields change the UI.4 requirement for masked credential fields."
+    },
+    {
+      "id": "T-FGOZ-4342-MXH",
+      "status": "done",
+      "summary": "Read and write permissions are shown in scrollable Telegram folder tabs.",
+      "details": "Verified that folder names come from the Telegram account, each folder has a contact table sized for about 25 rows, and a saved-permissions tab keeps existing selections accessible. Read and write are separate blue and red checkboxes; selecting write also selects read. Both allowlists are persisted. The checkbox borders and column labels now use the requested colors explicitly.",
+      "verification": "Inspected folder loading, table bindings, permission coupling and save logic. dotnet build McpHost.Tray/McpHost.Tray.csproj --no-restore succeeded with 0 warnings and 0 errors. git diff --check on the affected source files succeeded. No manual UI or live Telegram verification was performed.",
+      "files": ["McpHost.Core/Telegram/TelegramDialogs.cs", "McpHost.Core/Telegram/TelegramConnection.cs", "McpHost.Core/Telegram/TelegramSessionManager.cs", "McpHost.Tray/SettingsWindow.xaml", "McpHost.Tray/SettingsWindow.xaml.cs"],
+      "spec_impact": "update",
+      "spec_reason": "UI.4 does not yet describe Telegram folder navigation and the read/write allowlist controls."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000284",
+      "base_hash": "550F723BA3C256EAEF07007D02834440001BF32852334A7B59CD224FE70F43E1",
+      "proposal": "The Tg user page contains the MCP enable control, connection status, configuration, test, login/reconnect, cancel, local logout, restore preference and peer permissions. The local UI displays saved api_id, api_hash and phone for editing; session data, OTP and 2FA password remain hidden. A connected tray visibly indicates that it holds the exclusive session lease and host restore cannot proceed. Peer permissions appear in a scrollable table grouped by Telegram folders, with separate blue read and red write checkboxes. Enabling write also enables read. Read and write allowlists are stored independently; write tools remain unavailable until separately implemented."
+    }
+  ]
+}

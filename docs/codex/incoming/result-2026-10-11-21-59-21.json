@@ -1,0 +1,19 @@
+{
+  "source_task_file": "task-2026-10-11-21-59-21.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000102",
+  "created_at": "2026-10-11T19:01:26+00:00",
+  "tasks": [
+    {
+      "id": "T-SEVY-9961-YOR",
+      "status": "done",
+      "summary": "Исправлен аварийный маршалинг результата MsgWaitForMultipleObjectsEx в Word STA; тот же дефект устранён в Excel STA.",
+      "details": "У P/Invoke с возвращаемым UInt32 был ошибочно задан MarshalAs(UnmanagedType.Bool), из-за чего фоновый STA-поток падал с MarshalDirectiveException. Атрибут Bool оставлен только у функций, действительно возвращающих Win32 BOOL. У DispatchMessage и MsgWaitForMultipleObjectsEx ошибочный атрибут удалён. Добавлен тест сигнатур и работы диспетчера после ожидания сообщений без запуска Office.",
+      "verification": "Новый тест StaMessageWaitHasUnsignedReturnAndRunsAfterIdle прошёл: проверены метаданные Word/Excel P/Invoke, вызов Word STA после ожидания и запуск/остановка Excel STA. Reflection подтвердил UInt32 без return MarshalAs у обоих методов. Сборка McpHost.Tray прошла с 0 ошибками и 0 предупреждениями; git diff --check прошёл. Общий запуск WordModuleTests дал 2 passed и 1 failed: существующий тест SearchListsArePagedFromDiskAndOwnedByClient упал на Windows ACL в StorePermissions.ProtectFile, вне исправляемого P/Invoke. Интерактивный UI и настоящий Word не проверялись.",
+      "files": ["McpHost.Core/Word/WordStaDispatcher.cs", "McpHost.Core/Excel/ExcelStaDispatcher.cs", "Tests/McpHost.Tests/WordModuleTests.cs"],
+      "spec_impact": "none",
+      "spec_reason": "Это исправление ошибочной P/Invoke-сигнатуры; требования к UI и STA-работе не меняются."
+    }
+  ],
+  "spec_updates": []
+}

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "protection": "None",
+  "configuration": {
+    "host": {
+      "bind": "127.0.0.1",
+      "port": 17841,
+      "path": "/mcp"
+    },
+    "modules": {
+      "telegramUser": false,
+      "telegramBot": false,
+      "elementUser": false,
+      "excel": false,
+      "word": false,
+      "office": false,
+      "playwright": false,
+      "writeEnabled": false,
+      "demo": false
+    },
+    "runtime": {
+      "deadlineSeconds": 30,
+      "parallelism": 8,
+      "queueCapacity": 100,
+      "pageSize": 50,
+      "maxPageSize": 100,
+      "maxMessageBytes": 1048576
+    },
+    "telegramReadAllowlist": [],
+    "telegramMedia": { "maxDownloadBytes": 20971520 },
+    "telegramWriteAllowlist": [],
+    "telegramDialogCatalogClients": [],
+    "telegramWatchReceivers": [],
+    "telegramWatchCircles": {
+      "closeUserIds": [],
+      "middleUserIds": [],
+      "allowCloseDrafts": false
+    },
+    "telegramBot": {
+      "tokenSlot": "grok",
+      "webhookSenderName": "",
+      "ownerUserIds": [],
+      "guestUserIds": [],
+      "notifyChatId": 0,
+      "commandChatIds": [],
+      "defaultTalkTarget": "00000000-0000-0000-0000-000000000001",
+      "relayAgentId": "00000000-0000-0000-0000-000000000001",
+      "decisionHandlerAgentId": "00000000-0000-0000-0000-000000000001",
+      "agents": [
+        { "id": "00000000-0000-0000-0000-000000000001", "name": "ExampleAgent", "aliases": ["helper"], "enabled": true }
+      ],
+      "projects": [
+        { "name": "ExampleProject", "cwdPrefixes": ["C:\\Projects\\Example"] }
+      ],
+      "rateLimitPerMinute": 20,
+      "historyRetentionDays": 180,
+      "decisionTtlHours": 72
+    },
+    "security": {
+      "allowedOrigins": []
+    }
+  },
+  "keys": []
+}

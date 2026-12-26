@@ -1,0 +1,47 @@
+<Window x:Class="McpHost.Tray.TrafficWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="McpHost · MCP log" Width="1120" Height="780" MinWidth="780" MinHeight="550"
+ WindowStartupLocation="CenterOwner" Background="#F4F6F8">
+ <Grid Margin="16">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="2*"/><RowDefinition Height="7"/><RowDefinition Height="3*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel Grid.Row="0" Margin="0,0,0,8">
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+    <Button x:Name="PreviousButton" Content="Previous" Click="Previous_Click" Padding="10,4" Margin="4,0"/>
+    <Button x:Name="NextButton" Content="Next" Click="Next_Click" Padding="10,4" Margin="4,0"/>
+    <Button Content="Refresh" Click="Refresh_Click" Padding="10,4" Margin="4,0"/>
+   </StackPanel>
+   <StackPanel><TextBlock Text="MCP commands · last 24 hours" FontSize="21" FontWeight="SemiBold"/>
+    <TextBlock x:Name="PageLabel" Foreground="#475569"/></StackPanel>
+  </DockPanel>
+  <DataGrid x:Name="Calls" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
+            SelectionMode="Single" SelectionChanged="Calls_SelectionChanged" MinColumnWidth="75">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="When (UTC)" Binding="{Binding UtcTime, StringFormat=yyyy-MM-dd HH:mm:ss}" Width="165"/>
+    <DataGridTextColumn Header="Who" Binding="{Binding ClientId}" Width="125"/>
+    <DataGridTextColumn Header="Tool" Binding="{Binding Tool}" Width="190"/>
+    <DataGridTextColumn Header="MCP command" Binding="{Binding Method}" Width="150"/>
+    <DataGridTextColumn Header="Result" Binding="{Binding ResultSummary}" Width="*"/>
+    <DataGridTextColumn Header="HTTP" Binding="{Binding HttpStatus}" Width="60"/>
+   </DataGrid.Columns>
+  </DataGrid>
+  <GridSplitter Grid.Row="2" Height="7" HorizontalAlignment="Stretch" Background="#CBD5E1"
+                ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Cursor="SizeNS"/>
+  <Grid Grid.Row="3" Margin="0,6,0,0">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="7"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <TabControl x:Name="RequestTabs" Grid.Column="0">
+    <TabItem Header="Request · View" IsSelected="True"><WebBrowser x:Name="RequestView" Navigating="Browser_Navigating" LoadCompleted="RequestView_LoadCompleted"/></TabItem>
+    <TabItem Header="Raw JSON"><TextBox x:Name="RequestRaw" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas"
+                 FontSize="12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="8"/></TabItem>
+   </TabControl>
+   <GridSplitter Grid.Column="1" Width="7" HorizontalAlignment="Stretch" Background="#CBD5E1"
+                 ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Cursor="SizeWE"/>
+   <TabControl x:Name="ResponseTabs" Grid.Column="2">
+    <TabItem Header="Response · View" IsSelected="True"><WebBrowser x:Name="ResponseView" Navigating="Browser_Navigating" LoadCompleted="ResponseView_LoadCompleted"/></TabItem>
+    <TabItem Header="Raw response"><TextBox x:Name="ResponseRaw" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas"
+                 FontSize="12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="8"/></TabItem>
+   </TabControl>
+  </Grid>
+  <TextBlock x:Name="Status" Grid.Row="4" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#23466A"/>
+ </Grid>
+</Window>

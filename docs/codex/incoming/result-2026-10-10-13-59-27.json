@@ -1,0 +1,36 @@
+{
+  "source_task_file": "task-2026-10-10-13-59-27.md",
+  "document_id": "00000000-0000-4000-8000-000000000211",
+  "dispatch_id": "00000000-0000-4000-8000-000000000199",
+  "created_at": "2026-10-10T11:06:15Z",
+  "tasks": [
+    {
+      "id": "T-MOWE-8713-IGM",
+      "status": "done",
+      "summary": "Telegram user settings are consolidated on the Tg user page.",
+      "details": "The first row now contains the MCP enable checkbox, live Telegram status, connection configuration and connection test. Saved api_id, api_hash and phone are displayed in editable fields on that page. Login, reconnect, cancel, local logout and restore preference are also there; one-time codes and 2FA password remain masked in a temporary prompt. The tray Tg user action opens this page.",
+      "verification": "dotnet build McpHost.Tray/McpHost.Tray.csproj --no-restore succeeded with 0 warnings and 0 errors. No manual UI verification was performed. The full prebuilt test run had 248 passed, 2 skipped and 1 failure in the existing Windows ACL test at TelegramTests.cs:82. A rebuilt filtered test run could not start because a running host held McpHost.Core.dll and McpHost.Contracts.dll open.",
+      "files": ["McpHost.Tray/SettingsWindow.xaml", "McpHost.Tray/SettingsWindow.xaml.cs", "McpHost.Tray/App.xaml.cs"],
+      "spec_impact": "update",
+      "spec_reason": "The requested visible api_id, api_hash and phone fields change the current UI.4 requirement that credentials are entered in masked fields."
+    },
+    {
+      "id": "T-FGOZ-4342-MXH",
+      "status": "done",
+      "summary": "The allowlist is a compact folder-based contact table with separate read and write controls.",
+      "details": "Telegram folder names are loaded from the account and shown as tabs, alongside a saved-permissions tab. Each tab has a scrollable table sized for about 25 rows. Read is blue, write is red, and selecting write also selects read. Both allowlists are saved; write tools remain unavailable under the current module policy.",
+      "verification": "dotnet build McpHost.Tray/McpHost.Tray.csproj --no-restore succeeded with 0 warnings and 0 errors. git diff --check on the six changed source files succeeded. No manual Telegram account or UI verification was performed. The full prebuilt test run had 248 passed, 2 skipped and 1 unrelated Windows ACL failure; the rebuilt filtered run was blocked by host-held DLL files.",
+      "files": ["McpHost.Core/Telegram/TelegramDialogs.cs", "McpHost.Core/Telegram/TelegramConnection.cs", "McpHost.Core/Telegram/TelegramSessionManager.cs", "McpHost.Tray/SettingsWindow.xaml", "McpHost.Tray/SettingsWindow.xaml.cs"],
+      "spec_impact": "update",
+      "spec_reason": "UI.4 does not describe Telegram folder navigation or the separate read and write allowlist controls requested here."
+    }
+  ],
+  "spec_updates": [
+    {
+      "section_id": "S-00000000-0000-4000-8000-000000000304",
+      "requirement_id": "R-00000000-0000-4000-8000-000000000284",
+      "base_hash": "550F723BA3C256EAEF07007D02834440001BF32852334A7B59CD224FE70F43E1",
+      "proposal": "The Tg user page contains the enable control, connection status, configuration, test, login/reconnect, cancel, local logout, restore preference and peer permissions. The local UI displays saved api_id, api_hash and phone for editing; session data, OTP and 2FA password remain hidden. Peer permissions appear in a scrollable table grouped by the account's Telegram folders, with separate read and write checkboxes. Enabling write also enables read. Read and write allowlists are persisted independently; write tools remain unavailable until separately implemented."
+    }
+  ]
+}

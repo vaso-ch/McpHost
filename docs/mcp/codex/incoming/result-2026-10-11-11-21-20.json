@@ -1,0 +1,30 @@
+{
+  "source_task_file": "task-2026-10-11-11-21-20.md",
+  "document_id": "00000000-0000-4000-8000-000000000187",
+  "dispatch_id": "00000000-0000-4000-8000-000000000156",
+  "created_at": "2026-10-11T08:31:59+00:00",
+  "tasks": [
+    {
+      "id": "T-AGZK-7723-OKY",
+      "status": "partial",
+      "summary": "Добавлен базовый Excel COM-модуль, но ТЗ в полном объёме не выполнено.",
+      "details": "Реализованы отдельный STA-поток, подключение к запущенному классическому Excel, идентификаторы книг и листов, чтение ограниченных диапазонов массивами, карта листов и девять MCP-команд: excel_list_workbooks, excel_workbook_map, excel_get_range, excel_edit_begin, excel_edit_set_values, excel_edit_set_formulas, excel_edit_preview, excel_edit_commit, excel_edit_rollback. Сессия хранит операции до preview, проверяет ревизию и checksum целевых диапазонов, блокирует перезапись формул без разрешения, защищённые/merged/array/spill-диапазоны, делает копию для крупных операций и пытается восстановить уже изменённые диапазоны при ошибке. Модуль добавлен в настройки и выключен по умолчанию. Не реализованы остальные команды чтения и редактирования, поиск и навигируемые списки, выявление блоков, структурный индекс и полноценная инвалидация кэша. Ревизия книги не обнаруживает все внешние изменения уже изменённой несохранённой книги; проверка checksum охватывает только целевые диапазоны. Живые COM-сценарии, включая восстановление после сбоя, не проверены. Поэтому критерии приёмки полного ТЗ не подтверждены.",
+      "verification": "dotnet build McpHost.Tray/McpHost.Tray.csproj --no-restore -p:OutputPath=bin/CodexExcelValidation/ -v:q: успешно, 0 предупреждений. dotnet test Tests/McpHost.Tests/McpHost.Tests.csproj --no-restore -p:OutputPath=bin/CodexExcelValidation/ --filter FullyQualifiedName~ExcelModuleTests: 10 успешных. Полный прогон с исключением ранее известного ACL-теста: 296 успешных, 2 пропущенных, 0 ошибок. Get-Process EXCEL не нашёл запущенный Excel; ручной UI- и COM-проверки не было. git diff --check для изменённых отслеживаемых файлов этой задачи: успешно.",
+      "files": [
+        "McpHost.Core/Excel/ExcelRangeRef.cs",
+        "McpHost.Core/Excel/ExcelStaDispatcher.cs",
+        "McpHost.Core/Excel/ExcelComBackend.cs",
+        "McpHost.Core/Modules/ExcelModule.cs",
+        "McpHost.Core/Settings/SettingsModels.cs",
+        "McpHost.Core/Settings/SettingsEditor.cs",
+        "McpHost/Program.cs",
+        "McpHost.Tray/SettingsWindow.xaml",
+        "McpHost.Tray/SettingsWindow.xaml.cs",
+        "Tests/McpHost.Tests/ExcelModuleTests.cs"
+      ],
+      "spec_impact": "none",
+      "spec_reason": "Требования Excel.md не изменялись; невыполненные пункты остаются обязательными, поэтому изменение спецификации не предлагается."
+    }
+  ],
+  "spec_updates": []
+}

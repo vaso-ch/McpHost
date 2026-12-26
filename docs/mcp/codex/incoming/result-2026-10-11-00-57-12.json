@@ -1,0 +1,30 @@
+{
+  "source_task_file": "task-2026-10-11-00-57-12.md",
+  "document_id": "00000000-0000-4000-8000-000000000124",
+  "dispatch_id": "00000000-0000-4000-8000-000000000295",
+  "created_at": "2026-10-10T22:04:09Z",
+  "tasks": [
+    {
+      "id": "T-DPXY-1003-YNT",
+      "status": "partial",
+      "summary": "Добавлена основа Outlook MCP: STA COM-доступ, поиск, чтение и дисковые списки; полное ТЗ не выполнено.",
+      "details": "Зарегистрирован модуль outlook под флагом Office и scope outlook:read; настройка доступна в tray. Реализованы команды outlook_search_messages, outlook_message_lists, outlook_message_list_page, outlook_message_list_item, outlook_message_list_rename, outlook_message_list_close, outlook_profile_map, outlook_list_folders и outlook_get_message. Поиск использует фильтр Outlook Table с центральным экранированием DASL, 90-дневным диапазоном по умолчанию и слиянием отсортированных результатов папок. Строки списков записываются по страницам на диск без хранения COM-объектов; есть лимиты, навигация, cold/TTL и очистка временных данных. Неподдержанные фильтры отклоняются явно. Не реализованы AdvancedSearch для нескольких папок одного Store, полный набор фильтров/метаданных и HTML-санитаризация, обновление списков new/reconcile, сохранение позиции после refresh, кеши DTO, работа с переписками и вложениями, черновики/отправка, массовые действия, календарь и встречи. Живой Outlook в среде отсутствует, поэтому COM-интеграция не подтверждена. Критерии приёмки полного ТЗ не достигнуты.",
+      "verification": "Сборка McpHost.Tray и зависимых проектов прошла: 0 ошибок, 0 предупреждений. 44 выбранных теста OutlookListTests, RegistryTests и SettingsEditorTests прошли. Синтетический тест проверил список из 100000 DTO и страницы; отдельные тесты проверили cold/TTL, квоту, удаление осиротевших файлов и экранирование DASL. git diff --check для изменённых отслеживаемых файлов этой задачи прошёл. Общий git diff --check сообщил о пробелах в ранее изменённых packages.lock.json, не относящихся к этой задаче. Реальный Outlook, COM-поиск, WPF UI и отправка не проверялись.",
+      "files": [
+        "McpHost.Core/Outlook/OutlookModels.cs",
+        "McpHost.Core/Outlook/OutlookMessageListStore.cs",
+        "McpHost.Core/Outlook/OutlookStaDispatcher.cs",
+        "McpHost.Core/Outlook/OutlookComBackend.cs",
+        "McpHost.Core/Modules/OutlookModule.cs",
+        "McpHost.Core/Settings/SettingsEditor.cs",
+        "McpHost/Program.cs",
+        "McpHost.Tray/SettingsWindow.xaml",
+        "McpHost.Tray/SettingsWindow.xaml.cs",
+        "Tests/McpHost.Tests/OutlookListTests.cs"
+      ],
+      "spec_impact": "none",
+      "spec_reason": "Требования Outlook.md остаются в силе; отсутствующие функции и отклонения перечислены как невыполненная работа, изменения спецификации не предлагаются."
+    }
+  ],
+  "spec_updates": []
+}

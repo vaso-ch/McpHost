@@ -1,0 +1,45 @@
+<Window x:Class="McpHost.Tray.ConnectionWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="McpHost · Connections" Width="760" Height="610" MinWidth="600" MinHeight="460"
+ WindowStartupLocation="CenterOwner" Background="#F4F6F8" ShowInTaskbar="False">
+ <DockPanel Margin="20">
+  <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+   <TextBlock Text="Connection details" FontSize="24" FontWeight="SemiBold"/>
+   <TextBlock Text="Copy settings for a local MCP client." Foreground="#475569" Margin="0,4,0,0"/>
+  </StackPanel>
+  <Button DockPanel.Dock="Bottom" Content="Close" Click="Close_Click" HorizontalAlignment="Right" Padding="18,7" Margin="0,14,0,0"/>
+  <TabControl Background="White">
+   <TabItem Header="HTTP MCP · Grok Bot / clients">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="18">
+      <TextBlock Text="Streamable HTTP MCP" FontSize="18" FontWeight="SemiBold"/>
+      <TextBlock Text="The URL uses the active port when the host is running, or the configured port when stopped." TextWrapping="Wrap" Margin="0,6,0,12"/>
+      <TextBlock Text="MCP URL" FontWeight="SemiBold"/>
+      <TextBox x:Name="ConnectionUrl" IsReadOnly="True" Margin="0,4,0,10" Padding="6"/>
+      <TextBlock Text="Client profile" FontWeight="SemiBold"/>
+      <ComboBox x:Name="ConnectionProfiles" DisplayMemberPath="Label" HorizontalAlignment="Stretch" Margin="0,4,0,10" SelectionChanged="ConnectionProfile_Changed"/>
+      <WrapPanel>
+       <Button Content="Copy URL" Click="CopyConnectionUrl_Click" Padding="14,7" Margin="0,0,8,0"/>
+       <Button x:Name="CopyConnectionJson" Content="Copy URL + Bearer key (JSON)" Click="CopyConnectionJson_Click" Padding="14,7"/>
+      </WrapPanel>
+      <TextBlock x:Name="ConnectionMessage" TextWrapping="Wrap" Foreground="#4B5563" Margin="0,10,0,0"/>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem Header="Hermes · mcp.json">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="18">
+      <TextBlock Text="Hermes · stdio shim" FontSize="18" FontWeight="SemiBold"/>
+      <TextBlock Text="Choose a saved client or shared application profile with the scopes Hermes needs. The shim reads its key from protected settings for this Windows user; no secret is stored in this JSON." TextWrapping="Wrap" Margin="0,6,0,12"/>
+      <TextBlock Text="Hermes profile" FontWeight="SemiBold"/>
+      <ComboBox x:Name="HermesProfiles" DisplayMemberPath="Label" HorizontalAlignment="Stretch" Margin="0,4,0,10" SelectionChanged="HermesProfile_Changed"/>
+      <TextBox x:Name="HermesJsonPreview" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Consolas" MinHeight="220" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10" Padding="6"/>
+      <Button x:Name="CopyHermesMcpJson" Content="Copy Hermes mcp.json" Click="CopyHermesMcpJson_Click" HorizontalAlignment="Left" Padding="14,7"/>
+      <TextBlock x:Name="HermesNotice" TextWrapping="Wrap" Foreground="#4B5563" Margin="0,10,0,0"/>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+  </TabControl>
+ </DockPanel>
+</Window>

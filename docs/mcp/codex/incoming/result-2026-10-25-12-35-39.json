@@ -1,0 +1,59 @@
+{
+  "source_task_file": "task-2026-10-25-12-35-39.md",
+  "document_id": "00000000-0000-4000-8000-000000000227",
+  "dispatch_id": "00000000-0000-4000-8000-000000000246",
+  "created_at": "2026-10-25T09:46:24Z",
+  "tasks": [
+    {
+      "id": "T-CILI-2334-OHI",
+      "status": "partial",
+      "summary": "Добавлена рабочая основа Element MCP для корпоративного входа и чтения выбранных комнат.",
+      "details": "Реализованы SSO login token flow через системный браузер и локальный callback, разрешённый импорт access token, DPAPI-хранилище сессии, refresh token, настройка room allowlist, четыре read-only MCP tool, проверка членства и прав до и после запросов, непрозрачные курсоры и безопасный отказ для зашифрованных комнат без ключей. Полный объём ТЗ не достигнут: нет Matrix E2EE device/key recovery и расшифровки, полноценного /sync с обработкой пробелов, полной реконструкции редактирования истории, отдельного allowlist по каждому MCP-клиенту и живой проверки на корпоративном сервере. Шифротекст в MCP не выдаётся.",
+      "verification": "dotnet build McpHost.Tray прошёл без ошибок и предупреждений. ElementTests: 3 passed. ElementTests и SettingsTests: 39 passed, 1 skipped. Полный прогон: 325 passed, 2 skipped, 1 failed из-за UnauthorizedAccessException при установке ACL в WordModuleTests; этот сбой вне Element. Ручная проверка WPF, корпоративный SSO и живая Matrix API проверка не выполнялись.",
+      "files": [
+        "McpHost.Contracts/Modules/ModuleContracts.cs",
+        "McpHost.Core/Element/ElementCredentialStore.cs",
+        "McpHost.Core/Element/ElementClient.cs",
+        "McpHost.Core/Modules/ElementUserModule.cs",
+        "McpHost.Core/Settings/SettingsModels.cs",
+        "McpHost.Core/Settings/SettingsValidation.cs",
+        "McpHost.Core/Settings/SettingsEditor.cs",
+        "McpHost/Program.cs",
+        "McpHost/InProcessHostRunner.cs",
+        "Tests/McpHost.Tests/ElementTests.cs"
+      ],
+      "spec_impact": "none",
+      "spec_reason": "ТЗ Element остаётся требованием; реализована только часть, изменение объёма требований не предлагается."
+    },
+    {
+      "id": "T-DADM-4839-NNT",
+      "status": "done",
+      "summary": "Добавлена отдельная вкладка Element с подключением и выбором комнат Read/Write; подготовлено подробное уточнение пункта 2.1.",
+      "details": "Вкладка содержит адрес homeserver, корпоративный SSO, локальный импорт токена, статус, обновление вступленных комнат, проверяемый ручной room ID, выбор Read/Write, подтверждение Logout и сохранение allowlist. Write хранится для будущих операций; текущий Element MCP остаётся read-only. Предложение обновления 2.1 передано в spec_updates, исходный документ не менялся.",
+      "verification": "McpHost.Tray собран без ошибок и предупреждений; ElementTests: 3 passed; SettingsTests в совместном прогоне: 36 passed, 1 skipped. Синтетические проверки подтверждают сохранение защищённой сессии, допустимые room ID и MCP-политику. Ручная проверка вкладки WPF не выполнялась.",
+      "files": [
+        "McpHost.Tray/SettingsWindow.xaml",
+        "McpHost.Tray/SettingsWindow.xaml.cs",
+        "McpHost.Core/Settings/SettingsModels.cs",
+        "McpHost.Core/Settings/SettingsValidation.cs",
+        "McpHost.Core/Settings/SettingsEditor.cs"
+      ],
+      "spec_impact": "proposal",
+      "spec_reason": "Пункт 2.1 задаёт вкладку одной фразой; нужна полная детализация входа, списка комнат, Read/Write и сохранения."
+    }
+  ],
+  "spec_updates": [
+    {
+      "proposal_id": "P-00000000-0000-4000-8000-000000000157",
+      "operation": "replace",
+      "target_id": "R-00000000-0000-4000-8000-000000000239",
+      "base_hash": "083BD5305E77EE17695B710E68F785F0ACB0C916059625E60C636AAC0BE4DB1E",
+      "code": "2.1",
+      "new_markdown": "Интерфейс Element\n\nВ локальном окне настроек McpHost есть отдельная вкладка Element рядом с Telegram. Она позволяет настроить подключение корпоративной учётной записи, подключиться, увидеть вступленные комнаты или ввести точный room ID, а затем добавить комнаты в списки разрешений Read и Write.\n\nВкладка показывает переключатель модуля `element_user`, HTTPS адрес Matrix homeserver, безопасный статус с Matrix user ID и device ID, действия «Connect with corporate SSO», «Connect with access token» при разрешении корпоративной политикой, «Refresh rooms» и «Logout». SSO открывается в системном браузере с локальным одноразовым callback; пароль IdP, MFA-код и одноразовый login token не показываются в окне и не передаются через MCP. Access token вводится только локально в маскированное поле, очищается после попытки входа и сохраняется отдельно от настроек под DPAPI CurrentUser. Отказ входа, истечение времени и ошибки сети отображаются безопасным текстом без токенов и содержимого комнат. Logout запрашивает подтверждение, отзывает серверную сессию и очищает локальную.\n\nСписок комнат содержит имя, точный room ID, признак шифрования и отдельные флажки Read и Write. Refresh получает только комнаты, в которые вошла учётная запись; ручной room ID можно добавить только после проверки членства в этой комнате. Сохранённые выборы остаются видимыми при временно недоступном сервере. Нажатие Save settings атомарно сохраняет оба allowlist и переключатель модуля, применяет разрешения к запущенному host через существующий механизм настроек, а при необходимости создаёт профиль `local-element-user` со scope `element_user:read`. Пустой Read list закрывает MCP чтение всех комнат. Выбор Write хранит разрешение для будущих операций записи, но не включает отправку сообщений в текущей версии; чтение требует отдельного Read и `element_user:read`.\n\nСмена homeserver или Matrix user ID сбрасывает выбор комнат до нового сохранения. Закрытие окна настроек не останавливает host и не выводит секреты. Вкладка следует общим правилам интерфейса McpHost: действия выполняются локально, бизнес-проверки доступа остаются в host/registry, а состояние модуля отображается отдельно от состояния listener. Ручная приёмка проверяет SSO, импорт разрешённого токена, обновление списка, ввод вступленной и отклонение чужой комнаты, сохранение и повторное открытие настроек, смену учётной записи, Logout и работу окна при остановленном host.",
+      "related_task_ids": [
+        "T-DADM-4839-NNT"
+      ],
+      "reason": "Расписать локальную вкладку Element, корпоративное подключение, проверку членства и Read/Write allowlist при сохранении исходной функции пункта 2.1."
+    }
+  ]
+}

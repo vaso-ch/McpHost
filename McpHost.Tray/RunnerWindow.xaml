@@ -1,0 +1,60 @@
+<Window x:Class="McpHost.Tray.RunnerWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="MCP Runner" Width="980" Height="840" MinWidth="620" MinHeight="500"
+ WindowStartupLocation="CenterOwner" Background="#F5F7FA">
+ <Grid Margin="12">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+   <RowDefinition Height="2*" MinHeight="90"/><RowDefinition Height="7"/>
+   <RowDefinition Height="3*" MinHeight="120"/><RowDefinition Height="Auto"/>
+  </Grid.RowDefinitions>
+  <TextBlock Text="MCP Runner" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,5" ToolTip="Current session only. No request or response history is saved. Closing this window leaves the host running."/>
+  <Grid Grid.Row="1" Margin="0,0,0,5">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <StackPanel><TextBlock Text="Client profile" Margin="0,0,0,2"/><ComboBox x:Name="Profiles" DisplayMemberPath="Label" MinWidth="200" SelectionChanged="Profile_Changed"/></StackPanel>
+   <Button x:Name="ConnectButton" Grid.Column="1" Content="Connect" Click="Connect_Click" Padding="10,3" Margin="8,14,0,0" VerticalAlignment="Top"/>
+   <Button x:Name="DisconnectButton" Grid.Column="2" Content="Disconnect" Click="Disconnect_Click" Padding="10,3" Margin="6,14,0,0" VerticalAlignment="Top"/>
+  </Grid>
+  <Grid Grid.Row="2" Margin="0,0,0,5">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <StackPanel><TextBlock Text="Tool" Margin="0,0,0,2"/><ComboBox x:Name="Tools" DisplayMemberPath="Label" SelectionChanged="Tool_Changed"/><TextBlock x:Name="ToolHelp" TextTrimming="CharacterEllipsis" Foreground="#4B5563" Margin="0,2,0,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></StackPanel>
+   <Button x:Name="RefreshButton" Grid.Column="1" Content="Refresh" ToolTip="Refresh tools" Click="Refresh_Click" Padding="8,2" Height="27" VerticalAlignment="Top" Margin="8,14,0,0"/>
+  </Grid>
+  <TabControl x:Name="ArgumentMode" Grid.Row="3" SelectionChanged="ArgumentMode_Changed">
+   <TabItem x:Name="FormTab" Header="Arguments · Form">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="8">
+     <TextBlock x:Name="FormNotice" TextWrapping="Wrap" Foreground="#4B5563" Margin="0,0,0,8"/>
+     <StackPanel x:Name="ArgumentFields"/>
+    </StackPanel></ScrollViewer>
+   </TabItem>
+   <TabItem x:Name="JsonTab" Header="Arguments · JSON">
+    <TextBox x:Name="Arguments" Text="{}" AcceptsReturn="True" AcceptsTab="True" FontFamily="Consolas" FontSize="13"
+             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" MaxLength="1048576" Padding="8"/>
+   </TabItem>
+  </TabControl>
+  <GridSplitter Grid.Row="4" Height="7" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Background="#CBD5E1" Cursor="SizeNS"
+                ToolTip="Drag to resize the argument form and response"/>
+  <Grid Grid.Row="5" Margin="0,3,0,0">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+   <WrapPanel Grid.Row="0" Margin="0,0,0,3">
+    <Button x:Name="ExecuteButton" Content="Execute" Click="Execute_Click" Padding="12,4" Margin="0,0,6,0"/>
+    <Button x:Name="CancelButton" Content="Cancel" Click="Cancel_Click" Padding="12,4"/>
+   </WrapPanel>
+   <TabControl x:Name="ResponseMode" Grid.Row="1">
+    <TabItem Header="Response · View" IsSelected="True">
+     <WebBrowser x:Name="ResponseView" Navigating="ResponseView_Navigating" LoadCompleted="ResponseView_LoadCompleted"/>
+    </TabItem>
+    <TabItem Header="Raw JSON">
+     <TextBox x:Name="Response" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" FontSize="13"
+              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="8"/>
+    </TabItem>
+   </TabControl>
+  </Grid>
+  <StackPanel Grid.Row="6" Margin="0,4,0,0">
+   <TextBlock x:Name="Status" TextWrapping="Wrap"/>
+   <TextBlock x:Name="Timing" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="#4B5563"/>
+  </StackPanel>
+ </Grid>
+</Window>
