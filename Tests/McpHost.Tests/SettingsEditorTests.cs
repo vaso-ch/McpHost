@@ -212,6 +212,21 @@ public sealed class SettingsEditorTests : IDisposable
     }
 
     [Fact]
+    public void Video_follows_runner_profile_rules_without_granting_other_rights()
+    {
+        var editor = new SettingsEditor(Service());
+        editor.Configuration = editor.Configuration with { Modules = new() { Video = true } };
+        Assert.True(editor.EnsureNewModuleProfiles());
+        var profile = Assert.Single(editor.Keys);
+        Assert.Equal("local-video",profile.ClientId);
+        Assert.Equal("video:read",profile.Scopes);
+        Assert.True(editor.Save().Success);
+        Assert.True(editor.DeleteConnection(profile.KeyId));
+        Assert.True(editor.EnsureNewModuleProfiles());
+        Assert.Empty(editor.Keys);
+    }
+
+    [Fact]
     public void Deleting_last_runner_connection_is_not_undone_by_repeated_saves()
     {
         var editor = new SettingsEditor(Service());

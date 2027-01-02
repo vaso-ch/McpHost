@@ -8,10 +8,11 @@ namespace McpHost.Core.HostControl;
 
 public sealed record HostInformation(string State, int Pid, double UptimeSeconds);
 public sealed record HostPort(int Configured, bool Listening, string State);
-public sealed record HostModule(bool Enabled, string Lifecycle, string Connection);
+public sealed record HostModule(bool Enabled, string Lifecycle, string Connection, string? Activity = null);
 public sealed record HostStatus(HostInformation Host, bool Liveness, bool Readiness, HostPort Port,
     ImmutableDictionary<string, HostModule> Modules)
 {
+    public Diagnostics.CommandSnapshot? History { get; init; }
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
     public static HostStatus? Parse(ReadOnlySpan<byte> json)
     {
@@ -28,8 +29,19 @@ public sealed record HostStatus(HostInformation Host, bool Liveness, bool Readin
             foreach (var name in new[] { "demo", "telegram_user", "telegram_bot", "bridge" })
             {
                 if (!status.Modules.TryGetValue(name, out var module) || module is null) return null;
-                modules[name] = module with { Lifecycle = SafeState(module.Lifecycle), Connection = SafeState(module.Connection) };
+                modules[name] = module with { Activity=null, Lifecycle = SafeState(module.Lifecycle), Connection = SafeState(module.Connection) };
             }
+            if (status.Modules.TryGetValue("video", out var video) && video is { Enabled: true })
+                modules["video"] = new(true, SafeState(video.Lifecycle), SafeState(video.Connection),
+                    video.Activity is { Length: <= 120 } activity && System.Text.RegularExpressions.Regex.IsMatch(activity, @"^[a-z0-9 ,/%_-]+$") ? activity : "");
+            foreach (var name in new[]{"element_user","word","excel","outlook"})
+                if (status.Modules.TryGetValue(name,out var extra) && extra is { Enabled:true })
+                    modules[name]=new(true,SafeState(extra.Lifecycle),SafeState(extra.Connection));
+            if (status.History is { } h && (h.Points is not { Length: <=1080 } || h.Recent is not { Length: <=12 } ||
+                h.Points.Concat(h.Recent).Any(x => x == null || x.Module == null || x.Module is not ("demo" or "telegram_user" or "telegram_bot" or "video" or "bridge" or "element_user" or "word" or "excel" or "outlook") ||
+                    x.Tool is not { Length: >0 and <=128 } || !System.Text.RegularExpressions.Regex.IsMatch(x.Tool, @"\A[a-z0-9_-]+\z") ||
+                    x.Cpu<0 || x.Calls <= 0 || x.Milliseconds < 0 || x.Minute < 0 || x.Minute > 253402300799L/60)))
+                status = status with { History = null };
             return status with { Modules = modules.ToImmutable(), Port = status.Port with { State = SafeState(status.Port.State) } };
         }
         catch (JsonException) { return null; }

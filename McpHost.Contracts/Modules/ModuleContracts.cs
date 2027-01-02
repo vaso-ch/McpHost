@@ -55,6 +55,8 @@ public sealed record ProtocolError(ProtocolErrorCode Code);
 
 public sealed record ModuleResult(JsonElement? Data, BusinessError? Error = null, ProtocolError? ProtocolError = null)
 {
+    [JsonIgnore] public bool IsPng { get; init; }
+    [JsonIgnore] public byte[]? Jpeg { get; init; }
     public static ModuleResult Success(JsonElement data) => new(data.Clone());
     public static ModuleResult Failure(ToolErrorCode code, bool retryable = false, int? retryAfterSeconds = null, string? reason = null)
         => new(null, new(code, retryable, retryAfterSeconds, reason));
@@ -66,6 +68,8 @@ public sealed record ExecutionResult(
     [property: JsonPropertyName("correlation_id")] string CorrelationId,
     [property: JsonPropertyName("isError")] bool IsError, JsonElement? Data, BusinessError? Error, ProtocolError? ProtocolError)
 {
+    [JsonIgnore] public bool IsPng { get; init; }
+    [JsonIgnore] public byte[]? Jpeg { get; init; }
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,

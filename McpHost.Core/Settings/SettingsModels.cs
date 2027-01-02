@@ -29,6 +29,7 @@ public sealed record ModuleFlags
     public bool Office { get; init; }
     public bool Excel { get; init; }
     public bool Word { get; init; }
+    public bool Video { get; init; }
     public bool Playwright { get; init; }
     public bool WriteEnabled { get; init; }
 }
@@ -67,6 +68,7 @@ public sealed record AppConfiguration
 {
     public HostSettings Host { get; init; } = new();
     public ModuleFlags Modules { get; init; } = new();
+    public VideoSettings Video { get; init; } = new();
     public RuntimeLimits Runtime { get; init; } = new();
     public SecurityPolicy Security { get; init; } = new();
     public ToolStorageSettings Storage { get; init; } = new();

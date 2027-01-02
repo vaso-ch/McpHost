@@ -52,6 +52,7 @@ public sealed class SettingsEditor(SettingsService service)
             (!next.ElementUser || old.ElementUser || EnsureElementUserRunnerProfile(out _)) &&
             (!next.Office || old.Office || EnsureOutlookRunnerProfile(out _)) &&
             (!next.Excel || old.Excel || EnsureExcelRunnerProfile(out _)) &&
+            (!next.Video || old.Video || EnsureVideoRunnerProfile(out _)) &&
             (!next.Word || old.Word || EnsureWordRunnerProfile(out _));
     }
 
@@ -132,6 +133,16 @@ public sealed class SettingsEditor(SettingsService service)
             key.Scopes.Any(scope => scope.ModuleId == "excel" && scope.Operation == Operation.Read)))
             return true;
         if (!AddKey(KeyRole.Client, "local-excel", "excel:read")) return false;
+        created = true;
+        return true;
+    }
+    public bool EnsureVideoRunnerProfile(out bool created)
+    {
+        created = false;
+        if (_draft.Keys.Any(key => key.Role != KeyRole.Operator && !key.Revoked &&
+            (key.ExpiresAt is null || key.ExpiresAt > DateTimeOffset.UtcNow) &&
+            key.Scopes.Contains(new KeyScope("video", Operation.Read)))) return true;
+        if (!AddKey(KeyRole.Client, "local-video", "video:read")) return false;
         created = true;
         return true;
     }

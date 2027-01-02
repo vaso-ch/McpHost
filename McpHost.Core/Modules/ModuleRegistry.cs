@@ -30,12 +30,16 @@ public sealed class ModuleRegistry : IAsyncDisposable
         _time = time ?? TimeProvider.System;
         _policy = settings.Capture();
         (_entries, _modules, _tools) = Build(registrations);
+        if (_modules.GetValueOrDefault("video")?.Registration.Module is VideoModule video) video.History = History;
         _storage = new ToolStorageService(settings, _tools.Values.Select(value => value.Tool));
         foreach (var entry in _entries) entry.Enabled = entry.Registration.IsEnabled(_policy.Settings.Configuration.Modules);
         _settings.SettingsChanged += SynchronizePolicy;
     }
 
+    public CommandHistory History { get; } = new();
     public DiagnosticsHub Diagnostics => _settings.Diagnostics;
+    public string VideoActivity => _modules.GetValueOrDefault("video")?.Registration.Module is VideoModule video
+        ? video.Activity : "";
     public TelegramBotModule? TelegramBot => _modules.TryGetValue(TelegramBotModule.ModuleId,out var entry)
         ? entry.Registration.Module as TelegramBotModule : null;
 
@@ -148,6 +152,7 @@ public sealed class ModuleRegistry : IAsyncDisposable
         lock (_sync) if (toolName is not null && _tools.TryGetValue(toolName, out var registered))
         { module = registered.Entry.Descriptor.ModuleId; tool = registered.Tool.Name; }
         var code = result.Error?.Code.ToString() ?? result.ProtocolError?.Code.ToString();
+        History.Record(module,tool,(long)Math.Round(elapsed),result.IsError);
         Diagnostics.Record(new(_time.GetUtcNow(), result.CorrelationId, null,
             context?.Owner == _identity ? context.Authenticated.ClientId : "anonymous", module, tool,
             result.Error?.Code == ToolErrorCode.CANCELLED ? AuditOutcome.Cancelled : result.Error?.Code == ToolErrorCode.TIMEOUT ? AuditOutcome.Timeout : result.IsError ? AuditOutcome.Error : AuditOutcome.Success,
@@ -172,7 +177,9 @@ public sealed class ModuleRegistry : IAsyncDisposable
         {
             if (Resolve(context) is not { } key) return Done(correlation, ToolErrorCode.AUTH_REQUIRED);
             if (toolName is null || !_tools.TryGetValue(toolName, out var target))
-                return Task.FromResult(ExecutionResult.Protocol(correlation, ProtocolErrorCode.InvalidParams));
+                return Task.FromResult(toolName?.StartsWith("video_",StringComparison.Ordinal)==true
+                    ? ExecutionResult.Failure(correlation,ToolErrorCode.INVALID_ARGUMENT,reason:"Неизвестная команда Video. Проверьте имя в tools/list.")
+                    : ExecutionResult.Protocol(correlation, ProtocolErrorCode.InvalidParams));
             if (!target.Entry.Enabled) return Done(correlation, ToolErrorCode.MODULE_DISABLED);
             if (!Allowed(key, target.Entry, target.Tool))
                 return Task.FromResult(ExecutionResult.Failure(correlation, ToolErrorCode.FORBIDDEN,
@@ -180,7 +187,9 @@ public sealed class ModuleRegistry : IAsyncDisposable
             if (_stopping || _disposed || target.Entry.State != ModuleState.Ready || !DependenciesReady(target.Entry))
                 return Done(correlation, ToolErrorCode.MODULE_UNAVAILABLE, true);
             if (arguments.ValueKind != JsonValueKind.Object)
-                return Task.FromResult(ExecutionResult.Protocol(correlation, ProtocolErrorCode.InvalidParams));
+                return Task.FromResult(target.Entry.Registration.Module is VideoModule
+                    ? ExecutionResult.Failure(correlation,ToolErrorCode.INVALID_ARGUMENT,reason:"Для Video передайте arguments как объект JSON.")
+                    : ExecutionResult.Protocol(correlation, ProtocolErrorCode.InvalidParams));
             if (context!.CancellationToken.IsCancellationRequested) return Done(correlation, ToolErrorCode.CANCELLED);
             var deadline = Min(context.Deadline, _time.GetUtcNow().AddSeconds(Limits.DeadlineSeconds));
             if (deadline <= _time.GetUtcNow()) return Done(correlation, ToolErrorCode.TIMEOUT, true);
@@ -201,10 +210,14 @@ public sealed class ModuleRegistry : IAsyncDisposable
         {
             if (_disposed || snapshot.Revision <= _policy.Revision) return;
             var previous = _policy.Settings.Configuration.TelegramBot;
+            var videoChanged = !ReferenceEquals(_policy.Settings.Configuration.Video, snapshot.Settings.Configuration.Video) &&
+                JsonSerializer.Serialize(_policy.Settings.Configuration.Video) != JsonSerializer.Serialize(snapshot.Settings.Configuration.Video)
+                || _policy.Settings.Configuration.Storage != snapshot.Settings.Configuration.Storage;
             _policy = snapshot;
             foreach (var entry in _entries)
             {
                 entry.Enabled = entry.Registration.IsEnabled(snapshot.Settings.Configuration.Modules);
+                if (entry.Registration.Module is VideoModule && videoChanged) entry.NeedsRestart = true;
                 if (!entry.Enabled) { entry.State = ModuleState.Disabled; entry.NeedsRestart = true; }
                 else if (entry.State == ModuleState.Disabled) entry.State = ModuleState.Stopped;
                 if (entry.Enabled && !DependenciesReady(entry))
@@ -298,12 +311,15 @@ public sealed class ModuleRegistry : IAsyncDisposable
                 result = ExecutionResult.Failure(execution.CorrelationId, ToolErrorCode.MODULE_UNAVAILABLE, true);
             }
             else if (!module.ValidateArguments(work.Tool.Name, work.Arguments))
-                result = ExecutionResult.Protocol(execution.CorrelationId, ProtocolErrorCode.InvalidParams);
+                result = module is VideoModule video
+                    ? ExecutionResult.Failure(execution.CorrelationId, ToolErrorCode.INVALID_ARGUMENT,
+                        reason: video.ArgumentError(work.Tool.Name,work.Arguments))
+                    : ExecutionResult.Protocol(execution.CorrelationId, ProtocolErrorCode.InvalidParams);
             else
             {
                 var value = await module.ExecuteAsync(work.Tool.Name, work.Arguments, execution).ConfigureAwait(false);
                 result = ConvertResult(execution.CorrelationId, value);
-                if (result.ToJsonBytes().Length > execution.Limits.MaxResponseBytes)
+                if (result.ToJsonBytes().Length + 4 * (((result.Jpeg?.Length ?? 0) + 2) / 3) > execution.Limits.MaxResponseBytes)
                     result = ExecutionResult.Failure(execution.CorrelationId, ToolErrorCode.RESPONSE_TOO_LARGE);
             }
             if (work.Cancel.IsCancellationRequested || _time.GetUtcNow() >= work.Deadline) result = Cancelled(work);
@@ -483,7 +499,8 @@ public sealed class ModuleRegistry : IAsyncDisposable
             return ExecutionResult.Failure(correlation, error.Code, error.Retryable,
                 error.RetryAfterSeconds is >= 0 ? error.RetryAfterSeconds : null, error.Reason);
         if (result?.ProtocolError is { } protocol && Enum.IsDefined(protocol.Code)) return ExecutionResult.Protocol(correlation, protocol.Code);
-        if (result?.Data is { ValueKind: not JsonValueKind.Undefined } data) return ExecutionResult.Success(correlation, data);
+        if (result?.Data is { ValueKind: not JsonValueKind.Undefined } data)
+            return ExecutionResult.Success(correlation, data) with { Jpeg = result.Jpeg, IsPng = result.IsPng };
         return ExecutionResult.Failure(correlation, ToolErrorCode.MODULE_UNAVAILABLE, true);
     }
 

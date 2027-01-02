@@ -350,7 +350,49 @@ public sealed class GatewayTests(ITestOutputHelper output)
         Assert.DoesNotContain(host.Key.Secret.Reveal(), body);
     }
 
-    private sealed class Fixture : IAsyncDisposable
+    [Fact]
+    public async Task VideoMcpReturnsOneNumberedJpegAndLogsVideoMetadata()
+    {
+        await using var host = await Fixture.Start(video: true);
+        await host.Init();
+        var catalog = (await host.Rpc(List)).GetProperty("result").GetProperty("tools").EnumerateArray().ToArray();
+        Assert.Contains(catalog,t => t.GetProperty("name").GetString() == "video_board");
+        Assert.DoesNotContain(catalog,t => t.GetProperty("name").GetString()!.StartsWith("telegram_"));
+        async Task<JsonElement> Invoke(string name,object arguments) =>
+            (await host.Rpc(JsonSerializer.Serialize(new {jsonrpc = "2.0",id = 4,method = "tools/call",
+                @params = new {name,arguments}}))).GetProperty("result");
+        var created = await Invoke("video_project",new {action="create",sources=new[] {new {root_id="card"}}});
+        string project = created.GetProperty("structuredContent").GetProperty("project_id").GetString()!;
+        var board = await Invoke("video_board",new {project_id=project,action="test"});
+        for (int i=0; i<100 && board.GetProperty("structuredContent").TryGetProperty("job_id",out var job);i++)
+        {
+            await Task.Delay(200);
+            board = await Invoke("video_job",new {job_id=job.GetString(),action="result"});
+        }
+        var parts = board.GetProperty("content").EnumerateArray().ToArray();
+        Assert.True(parts.Length == 2,board.GetProperty("structuredContent").ToString());
+        Assert.Equal("image/jpeg",parts[1].GetProperty("mimeType").GetString());
+        var jpeg = parts[1].GetProperty("data").GetBytesFromBase64();
+        Assert.True(jpeg.Length > 1000 && jpeg[0] == 255 && jpeg[1] == 216 && jpeg[^1] == 217);
+        Assert.DoesNotContain("4729",parts[0].GetProperty("text").GetString());
+        Assert.DoesNotContain("/9j/",board.GetProperty("structuredContent").ToString());
+        using var management = new SettingsHostClient(host.Settings,host.Port);
+        var log=Assert.Single((await management.ListTrafficAsync()).Items,i=>i.Tool=="video_board");
+        var detail=await management.GetTrafficAsync(log.Id);
+        Assert.NotNull(detail);
+        Assert.Contains("elapsed_ms",detail.Response);
+        Assert.DoesNotContain(project,detail.Request);
+        Assert.DoesNotContain("/9j/",detail.Response);
+        using var control=new McpHost.Core.HostControl.HostControlClient(host.Settings,host.Port);
+        var snapshot=(await control.GetStatusAsync()).Status;
+        Assert.NotNull(snapshot?.History);
+        Assert.Contains(snapshot.History.Points,x=>x.Module=="video" && x.Calls>0);
+        var bad = await Invoke("video_board",new {project_id=project,count="1"});
+        Assert.Contains("count", bad.GetRawText());
+        Assert.DoesNotContain("-32602",bad.GetRawText());
+    }
+
+    internal sealed class Fixture : IAsyncDisposable
     {
         public required string DirectoryPath { get; init; }
         public required SettingsService Settings { get; init; }
@@ -362,28 +404,40 @@ public sealed class GatewayTests(ITestOutputHelper output)
         public required int Port { get; init; }
         public string? Session { get; set; }
 
-        public static async Task<Fixture> Start(bool demo = true)
+        public static async Task<Fixture> Start(bool demo = true, bool video = false, string? videoRoot = null)
         {
             var directory = Path.Combine(Path.GetTempPath(), "McpHost-P1D-" + Guid.NewGuid().ToString("N"));
             var reservation = new TcpListener(IPAddress.Loopback, 0);
             reservation.Start();
             int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
             reservation.Stop();
-            var key = SettingsService.GenerateKey(KeyRole.Client, "synthetic-client", [new("demo", Operation.Read)]);
-            var other = SettingsService.GenerateKey(KeyRole.Client, "synthetic-other", [new("demo", Operation.Read)]);
+            var key = SettingsService.GenerateKey(KeyRole.Client, "synthetic-client", video ?
+                [new("video",Operation.Read),new("video",Operation.Write)] : [new("demo", Operation.Read)]);
+            var other = SettingsService.GenerateKey(KeyRole.Client, "synthetic-other",videoRoot == null ?
+                [new("demo", Operation.Read)] : [new("video",Operation.Read),new("video",Operation.Write)]);
             var op = SettingsService.GenerateKey(KeyRole.Operator);
             var store = new SettingsStore(directory);
+            var card = videoRoot ?? Path.Combine(directory,"card");
+            if (video && videoRoot == null)
+            {
+                Directory.CreateDirectory(card);
+                File.WriteAllBytes(Path.Combine(card,"empty.mp4"),[]);
+            }
             Assert.True(store.Save(new AppSettings
             {
                 Keys = [key, other, op], Configuration = new()
                 {
-                    Host = new() { Port = port }, Modules = new() { Demo = demo },
+                    Host = new() { Port = port }, Modules = new() { Demo = demo, Video = video, WriteEnabled = video },
+                    Video = video ? new() { Roots = [new("card",card)],
+                        Groups = videoRoot == null ? new VideoSettings().Groups : new VideoSettings().Groups
+                            .Add(key.ClientId,"test-group").Add(other.ClientId,"test-group") } : new(),
                     Security = new() { AllowedOrigins = ["https://allowed.test"] }
                 }
             }).Success);
             var settings = new SettingsService(store);
             Assert.True(settings.Reload().Success);
-            var registry = new ModuleRegistry(settings, [new(new DemoReadModule(), f => f.Demo)]);
+            var registry = new ModuleRegistry(settings, [new(new DemoReadModule(), f => f.Demo),
+                new(new VideoModule(settings), f => f.Video)]);
             var app = McpGateway.Build(settings, registry);
             await app.StartAsync();
             return new Fixture
@@ -405,20 +459,21 @@ public sealed class GatewayTests(ITestOutputHelper output)
             return Client.SendAsync(request);
         }
 
-        public async Task<JsonElement> Init()
+        public async Task<JsonElement> Init(ApiKey? client=null)
         {
-            using var response = await Send(Initialize, Key.Secret.Reveal());
+            Session=null;
+            using var response = await Send(Initialize, (client??Key).Secret.Reveal());
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Session = response.Headers.GetValues("Mcp-Session-Id").Single();
             var result = await Read(response);
-            using var initialized = await Send("""{"jsonrpc":"2.0","method":"notifications/initialized"}""", Key.Secret.Reveal());
+            using var initialized = await Send("""{"jsonrpc":"2.0","method":"notifications/initialized"}""", (client??Key).Secret.Reveal());
             Assert.Equal(HttpStatusCode.Accepted, initialized.StatusCode);
             return result;
         }
 
-        public async Task<JsonElement> Rpc(string body)
+        public async Task<JsonElement> Rpc(string body,ApiKey? client=null)
         {
-            using var response = await Send(body, Key.Secret.Reveal());
+            using var response = await Send(body, (client??Key).Secret.Reveal());
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             return await Read(response);
         }

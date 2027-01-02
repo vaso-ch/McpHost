@@ -66,7 +66,7 @@ public sealed class HostLifecycle : IDisposable
         catch (OperationCanceledException) { }
     }
 
-    public object Snapshot(SettingsService settings, ModuleRegistry registry, TelegramStatus? telegram = null)
+    public object Snapshot(SettingsService settings, ModuleRegistry registry, TelegramStatus? telegram = null, bool includeHistory = false)
     {
         var snapshot = settings.Capture();
         var statuses = registry.GetStatus();
@@ -75,6 +75,7 @@ public sealed class HostLifecycle : IDisposable
             enabled = s.State != ModuleState.Disabled,
             lifecycle = JsonNamingPolicy.SnakeCaseLower.ConvertName(s.State.ToString()),
             connection = s.State == ModuleState.Ready ? "ready" : "not_connected",
+            activity = s.ModuleId == "video" && s.State == ModuleState.Ready ? registry.VideoActivity : null,
             last_success_at = s.LastSuccessAt,
             error_code = s.Reason?.ToString()
         }, StringComparer.Ordinal);
@@ -120,6 +121,7 @@ public sealed class HostLifecycle : IDisposable
             port = new { configured = snapshot.Settings.Configuration.Host.Port, listening = _listening,
                 state = _listening ? "listening" : "not_listening" },
             modules,
+            history = includeHistory ? registry.History.Snapshot() : null,
             metrics = registry.Diagnostics.Metrics.Snapshot(statuses.Sum(s => s.PendingCalls),
                 statuses.Sum(s => s.ActiveCalls), statuses.Select(s => s.LastSuccessAt).Max()),
             diagnostics = new { audit_available = registry.Diagnostics.AuditAvailable }

@@ -9,24 +9,25 @@ namespace McpHost;
 /// <summary>Runs the MCP listener in the tray process so UI and tools use one Telegram session.</summary>
 public sealed class InProcessHostRunner(TelegramSessionManager telegram) : IHostProcessRunner
 {
-    public IHostProcess Start(string? configurationDirectory) => new RunningHost(telegram, configurationDirectory);
+    public Func<VideoModule.SendRequest,CancellationToken,Task<bool>>? ConfirmVideoSend { get; init; }
+    public IHostProcess Start(string? configurationDirectory) => new RunningHost(telegram, configurationDirectory, ConfirmVideoSend);
 
     private sealed class RunningHost : IHostProcess
     {
         private readonly Task _run;
         private string _failure = "The host could not start. Check settings and port availability.";
 
-        public RunningHost(TelegramSessionManager telegram, string? configurationDirectory)
+        public RunningHost(TelegramSessionManager telegram, string? configurationDirectory, Func<VideoModule.SendRequest,CancellationToken,Task<bool>>? confirm)
         {
             Id = Environment.ProcessId;
-            _run = Task.Run(() => RunAsync(telegram, configurationDirectory));
+            _run = Task.Run(() => RunAsync(telegram, configurationDirectory,confirm));
         }
 
         public int Id { get; }
         public bool HasExited => _run.IsCompleted;
         public string FailureMessage => Volatile.Read(ref _failure);
 
-        private async Task RunAsync(TelegramSessionManager telegram, string? configurationDirectory)
+        private async Task RunAsync(TelegramSessionManager telegram, string? configurationDirectory, Func<VideoModule.SendRequest,CancellationToken,Task<bool>>? confirm)
         {
             try
             {
@@ -62,7 +63,8 @@ public sealed class InProcessHostRunner(TelegramSessionManager telegram) : IHost
                         () => settings.Capture().Settings.Configuration), flags => flags.ElementUser),
                     new(new OutlookModule(), flags => flags.Office),
                     new(new ExcelModule(), flags => flags.Excel),
-                    new(new WordModule(), flags => flags.Word)
+                    new(new WordModule(), flags => flags.Word),
+                    new(new VideoModule(settings) { ConfirmSend=confirm, BotGate=telegram.ApiGate }, flags => flags.Video)
                 ]);
                 await using var app = McpGateway.Build(settings, registry, telegram);
                 await app.RunAsync();

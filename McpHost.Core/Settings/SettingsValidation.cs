@@ -12,7 +12,7 @@ public static partial class SettingsValidation
         if (settings is null) return SettingsError.InvalidConfiguration;
         if (settings.Version != 1) return SettingsError.UnsupportedVersion;
         if (!Enum.IsDefined(settings.Protection) || settings.Configuration is not { } c ||
-            c.Host is null || c.Modules is null || c.Runtime is null || c.Security is null ||
+            c.Host is null || c.Modules is null || c.Runtime is null || c.Security is null || c.Video is not { Valid: true } ||
             c.Host.Bind != "127.0.0.1" || c.Host.Port is < 1 or > 65535 || c.Host.Path != "/mcp" ||
             c.Storage is null || !ValidStorageRoot(c.Storage.RootPath) ||
             c.TelegramMedia is null || c.TelegramMedia.MaxDownloadBytes is < 1 or > 2147483648L ||

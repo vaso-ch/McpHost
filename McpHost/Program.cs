@@ -62,7 +62,8 @@ await using var registry = new ModuleRegistry(settings, [new(new DemoReadModule(
         flags => flags.ElementUser),
     new(new OutlookModule(), flags => flags.Office),
     new(new ExcelModule(), flags => flags.Excel),
-    new(new WordModule(), flags => flags.Word)]);
+    new(new WordModule(), flags => flags.Word),
+    new(new VideoModule(settings), flags => flags.Video)]);
 try
 {
     await using var app = McpGateway.Build(settings, registry, telegram);

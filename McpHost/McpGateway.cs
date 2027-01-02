@@ -94,15 +94,30 @@ public static class McpGateway
         {
             var http = request.Services!.GetRequiredService<IHttpContextAccessor>().HttpContext!;
             var context = registry.Authenticate(Bearer(http), cancellationToken: token);
+            var tick = System.Diagnostics.Stopwatch.GetTimestamp();
             var result = await registry.ExecuteAsync(request.Params!.Name,
                 JsonSerializer.Serialize(request.Params.Arguments ?? new Dictionary<string, JsonElement>()), context);
+            if (request.Params.Name.StartsWith("video_",StringComparison.OrdinalIgnoreCase))
+                http.Items[typeof(VideoModule)] = JsonSerializer.Serialize(new
+                {
+                    isError=result.IsError, correlation_id=result.CorrelationId, code = result.Error?.Code.ToString(), reason=result.Error?.Reason,
+                    elapsed_ms=(long)System.Diagnostics.Stopwatch.GetElapsedTime(tick).TotalMilliseconds,
+                    result=new { structuredContent=new { summary=result.Error?.Reason ?? result.Error?.Code.ToString() ??
+                        (result.Data is { ValueKind:JsonValueKind.Object } state && state.TryGetProperty("phase",out var current)
+                            ? current.GetString() : "OK") } },
+                    job_id = result.Data is { ValueKind: JsonValueKind.Object } d && d.TryGetProperty("job_id",out var id) ? id.GetString() : null,
+                    phase = result.Data is { ValueKind: JsonValueKind.Object } js && js.TryGetProperty("phase",out var phase) ? phase.GetString() : null,
+                    image_bytes = result.Jpeg?.Length, response_bytes = result.ToJsonBytes().Length
+                });
             // Registry validation failures are ordinary tools/call errors; avoid a first-chance exception in the debugger.
             var data = result.IsError ? JsonNode.Parse(result.ToJsonBytes()) : JsonNode.Parse(result.Data!.Value.GetRawText());
             return new CallToolResult
             {
                 IsError = result.IsError,
                 StructuredContent = JsonSerializer.SerializeToElement(data),
-                Content = [new TextContentBlock { Text = data!.ToJsonString() }],
+                Content = result.Jpeg is { } jpeg
+                    ? [new TextContentBlock { Text = data!.ToJsonString() }, ImageContentBlock.FromBytes(jpeg, result.IsPng ? "image/png" : "image/jpeg")]
+                    : [new TextContentBlock { Text = data!.ToJsonString() }],
                 Meta = new JsonObject { ["correlation_id"] = result.CorrelationId }
             };
         });
@@ -143,6 +158,7 @@ public static class McpGateway
                 else key = settings.Authenticate(bearer, forAdministration: isAdmin);
                 if (key is null) { settings.Diagnostics.AuthenticationFailed(); await Reject(http, 401); return; }
                 clientId = key.ClientId;
+                if (isStatus) http.Items[typeof(KeyRole)] = key.Role;
                 var authority = http.Request.Host;
                 if (!string.Equals(authority.Host, "127.0.0.1", StringComparison.Ordinal) ||
                     (authority.Port ?? 80) != host.Port) { await Reject(http, 403); return; }
@@ -185,12 +201,19 @@ public static class McpGateway
                         parameters.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String)
                         tool = name.GetString() ?? "";
                 }
-                if (isMcp && body.Length > 0)
+                bool videoCall = tool.StartsWith("video_", StringComparison.OrdinalIgnoreCase);
+                if (isMcp && videoCall)
+                {
+                    // Capture a summary only. Raw media, GPS, private paths and speech never enter the spool.
+                    requestText = JsonSerializer.Serialize(new { tool, request_bytes = body.Length, arguments = "[REDACTED]" });
+                    capture = traffic.BeginCapture(Stream.Null);
+                }
+                if (isMcp && body.Length > 0 && !videoCall)
                     requestText = tool == TelegramUserModule.CreateChecklistTool
                         ? """{"name":"telegram_user_create_checklist","arguments":"[REDACTED]"}"""
                         : Encoding.UTF8.GetString(body.ToArray());
                 // A media result contains the original filename. Do not spill it into traffic capture.
-                if (isMcp && tool != TelegramUserModule.DownloadMediaTool)
+                if (isMcp && tool != TelegramUserModule.DownloadMediaTool && !tool.StartsWith("video_", StringComparison.OrdinalIgnoreCase))
                 {
                     originalResponse = http.Response.Body;
                     capture = traffic.BeginCapture(originalResponse);
@@ -219,14 +242,15 @@ public static class McpGateway
             {
                 if (capture is not null)
                 {
-                    http.Response.Body = originalResponse!;
+                    if (originalResponse is not null) http.Response.Body = originalResponse;
+                    else capture.Write(Encoding.UTF8.GetBytes(http.Items[typeof(VideoModule)] as string ?? """{"status":"no_result"}"""));
                     var saved = tool.StartsWith("telegram_bot_",StringComparison.Ordinal) ||
                         traffic.Append(clientId, method, tool, requestText, http.Response.StatusCode, capture);
                     if (saved) Interlocked.Exchange(ref trafficFailure, 0);
                     else if (Interlocked.Exchange(ref trafficFailure, 1) == 0) settings.Diagnostics.Log(DiagnosticCode.TrafficUnavailable);
                     capture.Dispose();
                 }
-                else if (isMcp && tool != TelegramUserModule.DownloadMediaTool &&
+                else if (isMcp && tool != TelegramUserModule.DownloadMediaTool && !tool.StartsWith("video_", StringComparison.OrdinalIgnoreCase) &&
                     clientId.Length > 0 && Interlocked.Exchange(ref trafficFailure, 1) == 0)
                     settings.Diagnostics.Log(DiagnosticCode.TrafficUnavailable);
                 work?.Dispose(); gate.Release();
@@ -262,7 +286,7 @@ public static class McpGateway
             await telegram.SuspendAsync(http.RequestAborted);
             return Results.Json(new { suspended = true });
         });
-        app.MapGet("/status", () => Results.Json(lifecycle.Snapshot(settings, registry, telegram?.Status)));
+        app.MapGet("/status", (HttpContext http) => Results.Json(lifecycle.Snapshot(settings, registry, telegram?.Status, http.Items[typeof(KeyRole)] is KeyRole.Operator)));
         app.MapPost("/admin/stop", (HttpContext http) =>
         {
             lifecycle.BeginStopping();

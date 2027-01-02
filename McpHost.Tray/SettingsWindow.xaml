@@ -493,12 +493,12 @@
      </StackPanel>
     </ScrollViewer>
    </TabItem>
-   <TabItem x:Name="PoliciesTab" Header="Модули и запись" Tag="&#xE713;" ToolTip="Policies WriteEnabled Office Excel Word Outlook origins доступ">
+   <TabItem x:Name="PoliciesTab" Header="Модули и запись" Tag="&#xE713;" ToolTip="Policies WriteEnabled Office Excel Word Outlook Video видео раскадровка origins доступ">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
      <StackPanel Margin="24,20,24,12">
     <Border Style="{StaticResource Card}"><StackPanel>
     <TextBlock Text="Разрешение на запись" Style="{StaticResource Subheading}"/>
-    <CheckBox x:Name="TelegramWriteEnabled" Checked="BotSetup_Changed" Unchecked="BotSetup_Changed" Content="Разрешить запись в Telegram User, Telegram Bot, Excel и Word"/>
+    <CheckBox x:Name="TelegramWriteEnabled" Checked="BotSetup_Changed" Unchecked="BotSetup_Changed" Content="Разрешить запись в Telegram User, Telegram Bot, Excel, Word и Video"/>
     <TextBlock Text="Проверьте права профилей перед включением. Для отправки в Telegram User нужны telegram_user:write и разрешение Write у диалога. Включение бота и его токен находятся в разделе Telegram Bot." Style="{StaticResource Muted}"/>
     </StackPanel></Border>
     <Border Style="{StaticResource Card}"><StackPanel>
@@ -513,11 +513,51 @@
     <TextBlock Text="Запустите Excel в этом сеансе Windows. При включении появится клиент local-excel, если ни у кого нет права excel:read. Для редактирования нужны excel:write и общее разрешение на запись." TextWrapping="Wrap" Margin="20,4,0,10"/>
     <CheckBox x:Name="Word" Content="Инструменты классического Word" Margin="0,12,0,0"/>
     <TextBlock Text="Запустите Word в этом сеансе Windows. При включении появится клиент local-word, если ни у кого нет права word:read." TextWrapping="Wrap" Margin="20,4,0,10"/>
+    <CheckBox x:Name="VideoEnabled" Content="Видеоредактор Video" Margin="0,12,0,0"/>
+    <StackPanel Margin="20,4,0,10">
+     <TextBlock Text="Если права video:read ещё нет, при включении появится профиль local-video для MCP Runner. Изменение файлов требует video:write и общего разрешения на запись." TextWrapping="Wrap"/>
+     <Label Content="Разрешённые папки · по одной строке вида A=D:\Видео или Card=E:\DCIM" Target="{Binding ElementName=VideoRoots}"/>
+     <TextBox x:Name="VideoRoots" AcceptsReturn="True" MinHeight="60" MaxHeight="130" VerticalScrollBarVisibility="Auto"/>
+     <TextBlock Text="При наличии прав записи video_retime меняет даты видео в этих папках на месте, без резервной копии." TextWrapping="Wrap" Margin="0,8,0,0"/>
+     <CheckBox x:Name="VideoProxies" Content="Использовать проверенные копии LRV для анализа и черновиков"/>
+     <Button Content="Lemonade AI · речь и изображение →" Tag="LemonadeTab" Click="GoToPage_Click" HorizontalAlignment="Left"/>
+     <Expander Header="Фоновые задания и уведомления" Margin="0,6,0,0">
+      <StackPanel>
+       <Label Content="Одновременные задания · от 1 до 5" Target="{Binding ElementName=VideoWorkers}"/>
+       <TextBox x:Name="VideoWorkers" Width="60" HorizontalAlignment="Left" MaxLength="1"/>
+       <Label Content="Получатели · одна пара client_id=ID настроенного вебхука в строке" Target="{Binding ElementName=VideoHooks}"/>
+       <TextBox x:Name="VideoHooks" AcceptsReturn="True" MinHeight="48" MaxHeight="110" VerticalScrollBarVisibility="Auto"/>
+       <TextBlock Text="Уведомление содержит номер и состояние задания. Адрес и ключ остаются у настроенного получателя." Style="{StaticResource Muted}"/>
+      </StackPanel>
+     </Expander>
+    </StackPanel>
     <TextBlock Text="Этот модуль пока недоступен и останется выключенным." Margin="0,16,0,8"/>
     <CheckBox Content="Playwright" IsEnabled="False"/>
     </StackPanel></Border>
      </StackPanel>
     </ScrollViewer>
+   </TabItem>
+   <TabItem x:Name="LemonadeTab" Header="Lemonade AI" Tag="&#xE720;" ToolTip="Лемонейд видео модели распознавание речи изображение ASR Vision Whisper">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
+     <TextBlock FontSize="20" FontWeight="SemiBold" Text="Локальные модели Video"/>
+     <TextBlock TextWrapping="Wrap" Margin="0,6,0,8" Text="Запустите Lemonade Server и установите нужные модели. Обновление списка проверит локальный сервер без загрузки весов. Оставьте поле модели пустым, чтобы отключить её."/>
+     <Label Content="Адрес API с версией" Target="{Binding ElementName=LemonUrl}"/>
+     <TextBox x:Name="LemonUrl"/>
+     <Label Content="Имя переменной окружения с ключом · необязательно" Target="{Binding ElementName=LemonKey}"/>
+     <TextBox x:Name="LemonKey"/>
+     <Button x:Name="RefreshModels" Content="Проверить и показать установленные модели" Click="RefreshModels_Click" HorizontalAlignment="Left" Margin="0,10,0,4"/>
+     <TextBlock x:Name="LemonStatus" TextWrapping="Wrap" Foreground="#225686"/>
+     <Label Content="Речь · Whisper / ASR" Target="{Binding ElementName=LemonSpeech}"/>
+     <ComboBox x:Name="LemonSpeech" IsEditable="True" IsTextSearchEnabled="False"/>
+     <Label Content="Изображение · Vision" Target="{Binding ElementName=LemonVision}"/>
+     <ComboBox x:Name="LemonVision" IsEditable="True" IsTextSearchEnabled="False"/>
+     <CheckBox x:Name="LemonLight" Content="Лёгкий режим · при автоматическом анализе пропускать Vision" Margin="0,10,0,6"/>
+     <Label Content="Версия весов Vision для обновления кэша" Target="{Binding ElementName=LemonRevision}"/>
+     <TextBox x:Name="LemonRevision" MaxLength="128"/>
+     <WrapPanel><StackPanel Margin="0,0,24,0"><Label Content="Таймаут, с · 1–1800"/><TextBox x:Name="LemonTimeout"/></StackPanel>
+      <StackPanel><Label Content="Лимит просмотров Vision"/><TextBox x:Name="LemonLimit"/></StackPanel></WrapPanel>
+     <TextBlock TextWrapping="Wrap" Margin="0,14,0,0" Text="Сохраните настройки и перезапустите хост. Для пробы моделей используйте video_project с action=info и probe_models=true."/>
+    </StackPanel></ScrollViewer>
    </TabItem>
    <TabItem x:Name="ElementUserTab" Header="Element" Tag="&#xE8F2;" ToolTip="Matrix SSO rooms">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

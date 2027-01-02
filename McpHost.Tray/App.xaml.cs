@@ -31,6 +31,17 @@ public partial class App : System.Windows.Application
     private SettingsStore _store = null!;
     public HostController Controller { get; private set; } = null!;
 
+    private Task<bool> ConfirmVideoSendAsync(McpHost.Core.Modules.VideoModule.SendRequest request,CancellationToken ct) =>
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (_exiting || ct.IsCancellationRequested) return false;
+            var answer=System.Windows.MessageBox.Show(
+                $"Отправить готовый ролик в Telegram?\n\nКлиент   {request.Client}\nБот   {request.Bot}\nЧат   {request.Chat}\nФайл   {request.File}\nРазмер   {request.Bytes/1000000d:F2} МБ\n\nРазрешение действует две минуты для этой отправки.",
+                "McpHost · Подтверждение отправки Video", MessageBoxButton.YesNo,MessageBoxImage.Question,
+                MessageBoxResult.No);
+            return answer==MessageBoxResult.Yes && !_exiting && !ct.IsCancellationRequested;
+        },DispatcherPriority.Normal,ct).Task;
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -40,7 +51,7 @@ public partial class App : System.Windows.Application
         { System.Windows.MessageBox.Show("Use McpHost.Tray [--config-path <settings-directory>]. Secret arguments are not accepted."); Shutdown(2); return; }
         _store = new SettingsStore(e.Args.Length == 2 ? e.Args[1] : null);
         _telegram = new TelegramSessionManager(new TelegramStore());
-        Controller = new HostController(_store, new InProcessHostRunner(_telegram));
+        Controller = new HostController(_store, new InProcessHostRunner(_telegram) { ConfirmVideoSend=ConfirmVideoSendAsync });
         Controller.Changed += RefreshControls;
         MainWindow = new MainWindow();
         MainWindow.Closing += HideWindow;

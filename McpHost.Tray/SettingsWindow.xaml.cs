@@ -88,6 +88,19 @@ public partial class SettingsWindow : Window, ITelegramLoginPrompt
         Office.IsChecked = c.Modules.Office;
         Excel.IsChecked = c.Modules.Excel;
         Word.IsChecked = c.Modules.Word;
+        LemonUrl.Text = c.Video.BaseUrl;
+        LemonKey.Text = c.Video.ApiKeyEnvironment;
+        LemonSpeech.Text = c.Video.AsrModel;
+        LemonVision.Text = c.Video.VisionModel;
+        LemonRevision.Text = c.Video.VisionRevision;
+        LemonLimit.Text = c.Video.VisionLimit.ToString(CultureInfo.InvariantCulture);
+        LemonTimeout.Text = c.Video.TimeoutSeconds.ToString(CultureInfo.InvariantCulture);
+        LemonLight.IsChecked = c.Video.LightProfile;
+        VideoEnabled.IsChecked = c.Modules.Video;
+        VideoProxies.IsChecked = c.Video.UseProxies;
+        VideoWorkers.Text = c.Video.Workers.ToString(CultureInfo.InvariantCulture);
+        VideoHooks.Text = string.Join(Environment.NewLine, c.Video.Webhooks.Select(pair => $"{pair.Key}={pair.Value}"));
+        VideoRoots.Text = string.Join(Environment.NewLine, c.Video.Roots.Select(r => $"{r.Id}={r.Path}"));
         TelegramWriteEnabled.IsChecked = c.Modules.WriteEnabled;
         _peerChoices.Clear();
         foreach (var peer in c.TelegramReadAllowlist)
@@ -366,6 +379,21 @@ public partial class SettingsWindow : Window, ITelegramLoginPrompt
             !int.TryParse(PageSize.Text, out var page) || !int.TryParse(MaxPage.Text, out var maxPage) || !int.TryParse(MaxMessage.Text, out var maxMessage))
         { Message.Text = "Порт и ограничения должны быть целыми числами в указанных диапазонах."; return; }
         if (!TryReadBotFields(out var botSettings)) return;
+        if (LemonOptions() is not { } videoOptions)
+        {
+            OpenPage(LemonadeTab);
+            Message.Text = "Проверьте локальный адрес Lemonade, таймаут и лимит просмотров.";
+            return;
+        }
+        var hooks = VideoHooks.Text.Split(['\r','\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => line.Split('=', 2, StringSplitOptions.TrimEntries)).ToArray();
+        if (!int.TryParse(VideoWorkers.Text, out var videoWorkers) || videoWorkers is < 1 or > 5 ||
+            hooks.Any(pair => pair.Length != 2) || hooks.DistinctBy(pair => pair[0]).Count() != hooks.Length)
+        {
+            OpenPage(PoliciesTab);
+            Message.Text = "Для Video укажите от 1 до 5 заданий и уникальные пары клиент=получатель.";
+            return;
+        }
         if (!TryBotIds(WatchClose.Text, out var close) || !TryBotIds(WatchMiddle.Text, out var middle) ||
             close.Concat(middle).Any(id => id <= 0 || id == _telegram?.ConnectedAccountId) ||
             close.Union(middle).Count() != close.Length + middle.Length)
@@ -386,12 +414,22 @@ public partial class SettingsWindow : Window, ITelegramLoginPrompt
             {
                 Host = _editor.Configuration.Host with { Port = port },
                 Storage = new ToolStorageSettings { RootPath = StoragePath.Text.Trim() },
+                Video = videoOptions with
+                {
+                    UseProxies = VideoProxies.IsChecked == true,
+                    Workers = videoWorkers,
+                    Webhooks = hooks.ToImmutableDictionary(pair => pair[0], pair => pair[1]),
+                    Roots = [.. VideoRoots.Text.Split(['\r','\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Select(line => line.Split('=', 2, StringSplitOptions.TrimEntries))
+                        .Select(pair => new VideoRoot(pair[0], pair.ElementAtOrDefault(1) ?? ""))]
+                },
                 TelegramBot = botSettings,
                 TelegramWatchCircles = new() { CloseUserIds = close, MiddleUserIds = middle,
                     AllowCloseDrafts = WatchCloseDrafts.IsChecked == true },
                 Modules = _editor.Configuration.Modules with
                 {
                     Demo = Demo.IsChecked == true,
+                    Video = VideoEnabled.IsChecked == true,
                     TelegramUser = TelegramUser.IsChecked == true,
                     TelegramBot = TelegramBot.IsChecked == true, Office = Office.IsChecked == true,
                     ElementUser = ElementUserEnabled.IsChecked == true,
@@ -446,6 +484,42 @@ public partial class SettingsWindow : Window, ITelegramLoginPrompt
         _editor.Reset();
         Close();
     }
+    private VideoSettings? LemonOptions()
+    {
+        if (!int.TryParse(LemonTimeout.Text,out var seconds) || seconds is <1 or >1800 ||
+            !int.TryParse(LemonLimit.Text,out var limit) || limit<0 ||
+            !Uri.TryCreate(LemonUrl.Text.Trim(),UriKind.Absolute,out var uri) ||
+            uri.Scheme is not ("http" or "https") || uri.Host is not ("127.0.0.1" or "localhost" or "[::1]") ||
+            uri.UserInfo!="" || uri.Query!="" || uri.Fragment!="") return null;
+        return _editor.Configuration.Video with
+        {
+            BaseUrl=LemonUrl.Text.Trim(), ApiKeyEnvironment=LemonKey.Text.Trim(), TimeoutSeconds=seconds,
+            AsrModel=LemonSpeech.Text.Trim(),VisionModel=LemonVision.Text.Trim(),VisionLimit=limit,
+            VisionRevision=LemonRevision.Text.Trim(),LightProfile=LemonLight.IsChecked==true
+        };
+    }
+    private async void RefreshModels_Click(object sender,RoutedEventArgs e)
+    {
+        if (LemonOptions() is not { } options)
+        { LemonStatus.Text="Проверьте локальный адрес API, таймаут и лимит."; return; }
+        RefreshModels.IsEnabled=false;
+        LemonStatus.Text="Проверяем локальный сервер…";
+        try
+        {
+            using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var models=await McpHost.Core.Modules.VideoModule.InstalledModels(options,timeout.Token);
+            if (options.BaseUrl!=LemonUrl.Text.Trim()) { LemonStatus.Text="Адрес изменился. Обновите список."; return; }
+            string speech=LemonSpeech.Text,vision=LemonVision.Text;
+            LemonSpeech.ItemsSource=models.Speech;
+            LemonVision.ItemsSource=models.Vision;
+            LemonSpeech.Text=speech;
+            LemonVision.Text=vision;
+            LemonStatus.Text=$"Сервер доступен. Для речи найдено {models.Speech.Length}, для Vision — {models.Vision.Length}. Можно ввести ID вручную.";
+        }
+        catch (Exception) { LemonStatus.Text="Нет ответа со списком моделей. Проверьте запуск Lemonade, адрес API и доступ."; }
+        finally { RefreshModels.IsEnabled=true; }
+    }
+
     public void SelectTelegramPage() => OpenPage(TelegramUserTab);
 
     private void OpenPage(TabItem tab)
